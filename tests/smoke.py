@@ -18,15 +18,6 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
     webkit=os.environ.get("WEBKIT")
     browser=w.webkit.launch() if webkit else w.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
     context=browser.new_context(is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone) Mobile Safari',viewport={'width':390,'height':844})
-    if webkit:
-        context.add_init_script("""Object.defineProperty(navigator,'mediaDevices',{value:{
-          getUserMedia:async()=>{
-            const canvas=document.createElement('canvas')
-            const ctx=canvas.getContext('2d')
-            setInterval(()=>ctx.fillRect(0,0,50,50),100)
-            return canvas.captureStream(10)
-          }
-        }})""")
     p=context.new_page()
     p.set_default_timeout(5000)
     errors=[]
@@ -71,8 +62,13 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
     p.select_option('#default','0.125')
     click('#ok')
     expect(p.locator('#duration')).to_contain_text('3 h')
-    click('#capture')
-    click('.shutter')
+    with p.expect_file_chooser() as picker:
+        click('#capture')
+    native=picker.value
+    assert native.element.get_attribute('capture')=='environment'
+    assert not native.is_multiple()
+    assert p.locator('video').count()==0
+    native.set_files(Path('public/icon-180.png'))
     p.wait_for_selector('.card')
     click('#privacy')
     click('#about')
@@ -178,7 +174,29 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
             page.reload()
             page.wait_for_selector('.empty')
             expect(page.locator('#install')).to_be_hidden()
+            with page.expect_file_chooser() as picker:
+                page.click('#capture')
+            assert picker.value.element.get_attribute('capture')=='environment'
+            picker.value.set_files(Path('public/icon-180.png'))
+            page.wait_for_selector('.card')
         other.close()
+    desktop=browser.new_context()
+    if webkit:
+        desktop.add_init_script("""Object.defineProperty(navigator,'mediaDevices',{value:{
+      getUserMedia:async()=>{
+        const canvas=document.createElement('canvas')
+        const ctx=canvas.getContext('2d')
+        setInterval(()=>ctx.fillRect(0,0,50,50),100)
+        return canvas.captureStream(10)
+      }
+    }})""")
+    page=desktop.new_page()
+    page.goto(url)
+    page.wait_for_selector('.empty')
+    page.click('#capture')
+    page.click('.shutter')
+    page.wait_for_selector('.card')
+    desktop.close()
     print('OK')
     browser.close()
 server.shutdown()

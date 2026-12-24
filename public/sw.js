@@ -2,7 +2,12 @@ const prefix='lumos-shell-'
 const cacheName=prefix+'v1'
 const files=['./','./index.html','./style.css','./app.js','./icons.js','./db.js','./zip.js','./manifest.webmanifest','./logo.svg','./keys.svg','./parking.svg','./hills.jpg','./empty.svg','./icon-180.png','./icon-192.png','./icon-512.png']
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))))
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName)
+    // Même version pour toutes les ressources, y compris derrière le CDN.
+    await cache.addAll(files.map(path=>new Request(path+'?v='+cacheName,{cache:'reload'})))
+    await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{

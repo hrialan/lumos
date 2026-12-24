@@ -4,7 +4,7 @@ Rappels photo temporaires, en français. Application statique installable, sans 
 
 ## Au quotidien
 
-- **Prendre une photo** ouvre la caméra. Au premier usage, autorisez l’accès. Déclenchez et attendez la confirmation « Photo enregistrée ». Aucun formulaire. Lumos ne crée pas de copie dans la galerie avec sa caméra intégrée. Si elle est indisponible, le sélecteur système peut en créer une.
+- **Prendre une photo** demande la caméra système sur iPhone, iPad et Android, avec une préférence pour l’objectif arrière. Le navigateur décide de l’interface et peut proposer un sélecteur. Confirmez le cliché et attendez « Photo enregistrée ». Selon le téléphone et l’application photo, une copie peut rester dans la galerie. Lumos supprime uniquement sa copie locale. Sur ordinateur, le viseur web reste disponible.
 - **Importer** accepte plusieurs images décodables par le navigateur. Les photos de la galerie restent intactes.
 - **Préciser** après la prise, ou ouvrir une vignette plus tard, permet de renseigner un objet, son emplacement, une note et un album. Validez avec **Enregistrer**. Touchez la photo pour l’agrandir.
 - **Rechercher** combine les mots, sans tenir compte des accents ni des majuscules. Dans Rappels, la recherche porte sur les champs saisis, le nom du fichier, la date affichée et le nom de l’album. Dans Albums, elle porte sur les noms d’albums. Aucune analyse visuelle automatique.
@@ -37,7 +37,7 @@ Le script [count.v5.js](https://gc.zgo.at/count.v5.js) est chargé de façon asy
 - Choisissez la durée de l’album à sa création, par exemple 30 jours pour une location. Dans l’album, touchez la date sous les boutons de capture pour modifier cette durée. L’échéance est calculée depuis la création de l’album et s’applique aux photos actuelles et futures. Un déplacement dans un album respecte aussi le plafond de 30 jours depuis l’ajout initial de la photo. En retirant une photo, choisissez une durée individuelle depuis cet ajout. Les anciens albums gardent les dates individuelles tant qu’aucune durée commune n’est enregistrée. Supprimer manuellement un album supprime aussi son contenu après confirmation.
 - Les quotas dépendent du navigateur et de l’espace libre. Navigation privée, effacement des données, désinstallation ou éviction par le système peuvent faire perdre les rappels et le cache hors connexion. Aucun mécanisme de restauration. Exporter à temps les éléments importants.
 - Le stockage local ne constitue pas un coffre chiffré. Toute personne ayant accès à la session peut ouvrir Lumos. Les sites de la même origine partagent l’accès à IndexedDB. Sur GitHub Pages, plusieurs projets du même compte peuvent avoir la même origine. Préférer une origine dédiée si d’autres projets hébergent du code non fiable.
-- Les originaux importés sont les fichiers fournis par le sélecteur, éventuelles métadonnées comprises. Une capture directe est un JPEG issu du flux vidéo, dont la définition dépend du navigateur. Les exports restent en dehors de Lumos après expiration. Le ZIP sans compression préfixe chaque nom par un numéro pour éviter les doublons. Pour un gros album, la mémoire disponible et la limite ZIP classique de 4 Gio peuvent imposer des exports individuels.
+- Les originaux importés sont les fichiers fournis par le sélecteur, éventuelles métadonnées comprises. Sur mobile, Lumos conserve le fichier renvoyé par le système. Sur ordinateur, le viseur web produit un JPEG issu du flux vidéo. Les exports restent en dehors de Lumos après expiration. Le ZIP sans compression préfixe chaque nom par un numéro pour éviter les doublons. Pour un gros album, la mémoire disponible et la limite ZIP classique de 4 Gio peuvent imposer des exports individuels.
 
 ## Développement
 
@@ -58,17 +58,23 @@ python -m pip install playwright
 python -m playwright install chromium webkit
 python tests/smoke.py
 WEBKIT=1 python tests/smoke.py
+python tests/updates.py
+WEBKIT=1 python tests/updates.py
 ```
 
-Le script lance son propre serveur sur le port local disponible et utilise un profil temporaire. Il contrôle le rendu sans débordement à 320, 390, 768 et 1280 px, le rechargement hors ligne, la capture simulée, la durée, la fiche, la recherche, les albums, les imports multiples, les exports à l’octet près, la suppression et les expirations pendant l’utilisation puis au rechargement. Captures de contrôle dans /tmp/lumos-*.png. Le test WebKit utilise un flux synthétique créé par canvas.
+Le script lance son propre serveur sur le port local disponible et utilise un profil temporaire. Il contrôle le rendu sans débordement à 320, 390, 768 et 1280 px, le rechargement hors ligne, la capture simulée, la durée, la fiche, la recherche, les albums, les imports multiples, les exports à l’octet près, la suppression et les expirations pendant l’utilisation puis au rechargement. Captures de contrôle dans /tmp/lumos-*.png. Le test mobile simule la réponse du sélecteur système avec une image fictive. Le test du viseur web sur ordinateur utilise un flux synthétique. Le test updates.py simule deux publications successives pendant une prise de vue et une saisie, puis contrôle le fonctionnement hors ligne.
 
-Sur un iPhone réel, compléter par un essai d’installation, d’autorisation ou de refus de la caméra, de rotation, de reprise après verrouillage, d’import depuis Photos et d’ouverture du ZIP dans Fichiers. Utiliser une feuille de test fictive.
+Sur un iPhone et un téléphone Android réels, compléter par un essai d’installation, d’autorisation ou de refus de la caméra, de rotation, de reprise après verrouillage, d’import depuis Photos et d’ouverture du ZIP dans Fichiers. Utiliser une feuille de test fictive.
 
 ## Déploiement GitHub Pages
 
 1. Dans le dépôt GitHub, ouvrir **Settings → Pages → Build and deployment**, choisir **GitHub Actions**. Pour un hébergement gratuit standard, utiliser un dépôt public contenant uniquement le code et les ressources de l’application.
 2. Pousser sur la branche **main**. Le workflow `.github/workflows/pages.yml` publie uniquement `public/` et versionne le cache avec l’identifiant du commit. Un lancement manuel est aussi possible depuis Actions.
-3. Après réussite, ouvrir l’URL indiquée par le job de déploiement. Pour ce dépôt, l’adresse attendue sans domaine personnalisé est https://hrialan.github.io/lumos/. Fermer les anciennes fenêtres de Lumos puis rouvrir pour activer une nouvelle version déjà chargée.
+3. Après réussite, ouvrir l’URL indiquée par le job de déploiement. Pour ce dépôt, l’adresse attendue sans domaine personnalisé est https://hrialan.github.io/lumos/.
+
+Lumos recherche les mises à jour à l’ouverture, au retour au premier plan, à la reconnexion et toutes les 15 minutes en utilisation. Une fois les ressources téléchargées, la nouvelle version prend le relais et la page se recharge après deux secondes d’inactivité. Une capture, une fiche ouverte, un import, un export, une recherche ou un album ouvert reportent le rechargement. Les photos dans IndexedDB sont indépendantes du cache de l’interface.
+
+Le premier passage depuis une version antérieure à ce mécanisme peut nécessiter de rouvrir Lumos en ligne. Ne pas effacer les données du site pour forcer une mise à jour.
 
 Toutes les références sont relatives pour fonctionner dans un sous-répertoire. Si un fichier statique est ajouté, l’inclure dans la liste de public/sw.js pour le rendre accessible hors connexion.
 

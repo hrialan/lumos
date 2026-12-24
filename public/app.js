@@ -37,7 +37,7 @@ function render(){
     bar.innerHTML=button('back','back','Tous les albums')+'<h2>'+escapeHTML(album().name)+'</h2>'+button('export','download','Exporter les originaux')+button('manage','more','Gérer cet album')
     $('#back').onclick=()=>navigate('albums')
     $('#export').disabled=!members(group).length
-    $('#export').onclick=exportAlbum
+    $('#export').onclick=()=>protect(exportAlbum)
     $('#manage').onclick=manage
   }else if(inAlbums){
     bar.innerHTML=button('new','plus','Créer un album','pill')
@@ -162,7 +162,7 @@ function durationOptions(n){
 }
 const privacyText='Tes photos et tes notes sont stockées localement dans ce navigateur, sur cet appareil. Lumos ne les envoie à aucun serveur et ne les synchronise pas. Elles ne sont donc pas disponibles sur tes autres appareils.'
 function help(){
-  sheet('À quoi sert Lumos ?',`<p>Tu prends parfois une photo juste pour retenir une information ? Avec la caméra de Lumos, tu peux la garder quelques heures ou quelques jours sans encombrer ta galerie.</p>
+  sheet('À quoi sert Lumos ?',`<p>Tu prends parfois une photo juste pour retenir une information ? Lumos la garde quelques heures ou quelques jours, puis l’efface automatiquement.</p>
     <ul class="uses">
       <li><img src="parking.svg" alt="">Retrouver ta voiture au parking</li>
       <li><img src="keys.svg" alt="">Retenir ton numéro de casier</li>
@@ -433,7 +433,7 @@ async function camera(facing='environment'){
     if(video.isConnected) fallback()
     return
   }
-  shutter.onclick=async()=>{
+  shutter.onclick=()=>protect(async()=>{
     shutter.disabled=true
     const canvas=document.createElement('canvas')
     canvas.width=video.videoWidth
@@ -443,15 +443,31 @@ async function camera(facing='environment'){
     const blob=await jpeg(canvas,.96)
     if(video.isConnected) close()
     await add([new File([blob],'Lumos-'+Date.now()+'.jpg',{type:'image/jpeg'})],target,retention)
-  }
+  })
+}
+
+// Une mise à jour ne doit pas interrompre le sélecteur système ni une écriture.
+let picker=null, operations=0
+async function protect(task){
+  operations++
+  try{return await task()}
+  finally{operations--}
 }
 function bind(){
-  $('#capture').onclick=()=>camera()
+  const nativeCamera=android || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
+  $('#capture').onclick=()=>nativeCamera ? $('#native').click() : camera()
   $('#import').onclick=()=>$('#files').click()
-  for(const input of [$('#files'),$('#native')]) input.onchange=()=>{
-    const files=[...input.files]
-    input.value=''
-    add(files)
+  for(const input of [$('#files'),$('#native')]){
+    input.onclick=()=>{picker={target:album(),retention:duration}}
+    input.oncancel=()=>{picker=null}
+    input.onchange=()=>{
+      const files=[...input.files]
+      const {target,retention}=picker||{target:album(),retention:duration}
+      picker=null
+      input.value=''
+      protect(()=>add(files,target,retention))
+    }
   }
   $('#photos').onclick=()=>navigate('photos')
   $('#albums').onclick=()=>navigate('albums')
@@ -503,7 +519,50 @@ function measurePageView(){
   document.head.append(script)
 }
 window.onunhandledrejection=e=>failure(e.reason)
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>toast('Installation hors connexion impossible.'))
+function enableUpdates(){
+  const workers=navigator.serviceWorker
+  let controller=workers.controller
+  let pending=false, timer
+  function scheduleReload(){
+    if(!pending || document.hidden) return
+    clearTimeout(timer)
+    timer=setTimeout(()=>{
+      if(document.hidden) return
+      if(picker || operations || dialog.open || group || query.value ||
+         document.activeElement===query || !$('#toast').hidden){
+        scheduleReload()
+        return
+      }
+      location.reload()
+    },2000)
+  }
+  function checkController(){
+    if(!workers.controller) return
+    // La première installation prend le contrôle sans recharger la page.
+    if(controller && controller!==workers.controller) pending=true
+    controller=workers.controller
+    scheduleReload()
+  }
+  workers.addEventListener('controllerchange',checkController)
+  workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+    function check(){
+      if(document.hidden) return
+      checkController()
+      if(navigator.onLine && !registration.installing){
+        registration.update().catch(()=>{}) // Réessayer à la prochaine connexion.
+      }
+    }
+    document.addEventListener('visibilitychange',check)
+    window.addEventListener('online',check)
+    window.addEventListener('pageshow',event=>{if(event.persisted) check()})
+    for(const event of ['pointerdown','keydown','scroll']){
+      document.addEventListener(event,scheduleReload,{passive:true})
+    }
+    setInterval(check,15*60*1000)
+    if(controller) check()
+  }).catch(()=>toast('Installation hors connexion impossible.'))
+}
+if('serviceWorker' in navigator) enableUpdates()
 try{
   const firstVisit=await db.openDB()
   duration=await db.read('preferences','days')||3
