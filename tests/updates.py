@@ -67,10 +67,31 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page.click('#save')
     wait_until("document.title.startsWith('version3')")
     expect(page.locator('.card')).to_contain_text('Test de conservation')
+    # Forcer une actualisation sans changer le script du worker.
+    page.click('#privacy')
+    expect(page.locator('.version-row')).to_contain_text('Version dev')
+    html = (root/'index.html').read_text().replace('content="dev"', 'content="1.0.40"')
+    (root/'index.html').write_text(html)
+    with page.expect_navigation():
+        page.click('#force-update')
+    expect(page.locator('.card')).to_contain_text('Test de conservation')
+    page.click('#privacy')
+    expect(page.locator('.version-row')).to_contain_text('Version 1.0.40')
+    page.screenshot(path='/tmp/lumos-version.png')
+    keys=page.evaluate('caches.keys()')
+    assert len(keys)==1 and keys[0].startswith('lumos-shell-version3-'), keys
+    # Une ressource manquante doit empêcher le remplacement de la version fonctionnelle.
+    (root/'keys.svg').rename(root/'absente.svg')
+    page.click('#force-update')
+    expect(page.locator('#update-status')).to_contain_text('impossible',timeout=15000)
     page.context.set_offline(True)
     page.reload()
     expect(page.locator('.card')).to_contain_text('Test de conservation')
-    assert page.evaluate('caches.keys()') == ['lumos-shell-version3']
+    page.click('#privacy')
+    expect(page.locator('.version-row')).to_contain_text('Version 1.0.40')
+    page.click('#force-update')
+    expect(page.locator('#update-status')).to_contain_text('connexion')
+    assert keys[0] in page.evaluate('caches.keys()')
     print(engine.name, 'OK')
     browser.close()
     server.shutdown()

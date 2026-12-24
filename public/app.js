@@ -160,6 +160,7 @@ function durationOptions(n){
   const values=[1/24,3/24,6/24,12/24,...Array.from({length:30},(_,i)=>i+1)]
   return values.map(value=>`<option value="${value}" ${n===value?'selected':''}>${days(value)}</option>`).join('')
 }
+const version=$('meta[name="lumos-version"]').content
 const privacyText='Tes photos et tes notes sont stockées localement dans ce navigateur, sur cet appareil. Lumos ne les envoie à aucun serveur et ne les synchronise pas. Elles ne sont donc pas disponibles sur tes autres appareils.'
 function help(){
   sheet('À quoi sert Lumos ?',`<p>Tu prends parfois une photo juste pour retenir une information ? Lumos la garde quelques heures ou quelques jours, puis l’efface automatiquement.</p>
@@ -207,7 +208,10 @@ function offerInstallation(){
 function settings(brief=false){
   sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des photos hors album<select id="default">${durationOptions(duration)}</select></label>
   <p>La durée commence à l’ajout. Lumos supprime les photos expirées pendant l’utilisation ou à la prochaine ouverture.</p>
-  ${brief?'':`<h3>Confidentialité</h3>
+  ${brief?'':`<div class="version-row"><strong>Version ${escapeHTML(version)}</strong>
+  <button class="pill" id="force-update">Forcer la mise à jour</button></div>
+  <small id="update-status" role="status" hidden></small>
+  <h3>Confidentialité</h3>
   <p>${privacyText}</p>
   <p>Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
   <p>Exporte les originaux importants. Les copies exportées et les photos de ta galerie restent intactes.</p>
@@ -217,6 +221,7 @@ function settings(brief=false){
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
   if(!brief){
     $('#install-info').onclick=installationGuide
+    $('#force-update').onclick=forceUpdate
     const about=document.createElement('button')
     about.id='about'
     about.className='pill'
@@ -519,6 +524,48 @@ function measurePageView(){
   document.head.append(script)
 }
 window.onunhandledrejection=e=>failure(e.reason)
+function waitForActivation(worker){
+  return new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>finish(false),30000)
+    function finish(success){
+      clearTimeout(timeout)
+      worker.removeEventListener('statechange',check)
+      if(success) resolve()
+      else reject(new Error('Mise à jour non activée'))
+    }
+    function check(){
+      if(worker.state==='activated') finish(true)
+      else if(worker.state==='redundant') finish(false)
+    }
+    worker.addEventListener('statechange',check)
+    check()
+  })
+}
+async function forceUpdate(event){
+  const button=event.currentTarget, status=$('#update-status')
+  status.hidden=false
+  if(!navigator.onLine || !navigator.serviceWorker){
+    status.textContent='Mise à jour indisponible. Vérifie ta connexion internet.'
+    return
+  }
+  if(picker || operations){
+    status.textContent='Termine l’opération en cours avant de relancer la mise à jour.'
+    return
+  }
+  button.disabled=true
+  status.textContent='Téléchargement de Lumos… Tes rappels restent sur cet appareil.'
+  try{
+    // Une URL inédite contourne le cache HTTP du script et de ses ressources.
+    const registration=await navigator.serviceWorker.register('./sw.js?refresh='+uid(),{updateViaCache:'none'})
+    const worker=registration.installing || registration.waiting || registration.active
+    await waitForActivation(worker)
+    // Si la fiche a été quittée, le mécanisme automatique attendra un moment sûr.
+    if(button.isConnected && !picker && !operations) location.reload()
+  }catch{
+    status.textContent='Mise à jour impossible. La version actuelle reste disponible. Réessaie plus tard.'
+    button.disabled=false
+  }
+}
 function enableUpdates(){
   const workers=navigator.serviceWorker
   let controller=workers.controller
@@ -544,7 +591,11 @@ function enableUpdates(){
     scheduleReload()
   }
   workers.addEventListener('controllerchange',checkController)
-  workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+  // Conserver l’URL active après une mise à jour forcée pour éviter une seconde installation.
+  const workerURL=new URL('./sw.js',location.href)
+  const activeURL=controller && new URL(controller.scriptURL)
+  if(activeURL?.pathname===workerURL.pathname) workerURL.search=activeURL.search
+  workers.register(workerURL.href,{updateViaCache:'none'}).then(registration=>{
     function check(){
       if(document.hidden) return
       checkController()

@@ -161,3 +161,6 @@ body:has(#install:not([hidden])) .empty p{display:none}
 body:has(#install:not([hidden])){display:flex;flex-direction:column}
 body:has(#install:not([hidden])) main{order:1}
 }
+
+.version-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px}
+.version-row button{font-size:14px;min-height:44px;padding:0 12px}

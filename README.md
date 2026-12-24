@@ -69,10 +69,12 @@ Sur un iPhone et un téléphone Android réels, compléter par un essai d’inst
 ## Déploiement GitHub Pages
 
 1. Dans le dépôt GitHub, ouvrir **Settings → Pages → Build and deployment**, choisir **GitHub Actions**. Pour un hébergement gratuit standard, utiliser un dépôt public contenant uniquement le code et les ressources de l’application.
-2. Pousser sur la branche **main**. Le workflow `.github/workflows/pages.yml` publie uniquement `public/` et versionne le cache avec l’identifiant du commit. Un lancement manuel est aussi possible depuis Actions.
+2. Pousser sur la branche **main**. Le workflow `.github/workflows/pages.yml` publie uniquement `public/` et inscrit une version `1.0.<numéro d’exécution>` dans la balise HTML `lumos-version`. Le cache utilise cette version et l’identifiant du commit. En développement, la page indique `dev`. Un lancement manuel est aussi possible depuis Actions.
 3. Après réussite, ouvrir l’URL indiquée par le job de déploiement. Pour ce dépôt, l’adresse attendue sans domaine personnalisé est https://hrialan.github.io/lumos/.
 
 Lumos recherche les mises à jour à l’ouverture, au retour au premier plan, à la reconnexion et toutes les 15 minutes en utilisation. Une fois les ressources téléchargées, la nouvelle version prend le relais et la page se recharge après deux secondes d’inactivité. Une capture, une fiche ouverte, un import, un export, une recherche ou un album ouvert reportent le rechargement. Les photos dans IndexedDB sont indépendantes du cache de l’interface.
+
+Dans **Sur cet appareil**, la version affichée est celle du document ouvert. **Forcer la mise à jour** demande une nouvelle copie du service worker et de toutes les ressources avec un identifiant unique. La page se recharge après activation, même si le numéro de version est identique. Une connexion est nécessaire. Si le téléchargement échoue, l’ancienne version reste utilisable et les rappels locaux sont conservés.
 
 Le premier passage depuis une version antérieure à ce mécanisme peut nécessiter de rouvrir Lumos en ligne. Ne pas effacer les données du site pour forcer une mise à jour.
 

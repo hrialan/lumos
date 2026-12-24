@@ -18,7 +18,13 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: sed -i "s/prefix+'v1'/prefix+'$GITHUB_SHA'/" public/sw.js
+      - name: Versionner la page et le cache
+        run: |
+          version="1.0.${GITHUB_RUN_NUMBER}"
+          sed -i "s/content=\"dev\"/content=\"${version}\"/" public/index.html
+          sed -i "s/prefix+'v1'/prefix+'${version}-${GITHUB_SHA}'/" public/sw.js
+          grep -Fq "name=\"lumos-version\" content=\"${version}\"" public/index.html
+          grep -Fq "${version}-${GITHUB_SHA}" public/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
