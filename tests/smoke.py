@@ -45,6 +45,16 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
     p.reload()
     p.wait_for_selector('.empty')
     click=p.click
+    expect(p.locator('#photos')).to_have_text('Rappels')
+    expect(p.locator('.brand img')).to_have_attribute('src','logo.svg')
+    click('#help')
+    expect(p.locator('#heading')).to_have_text('À quoi sert Lumos ?')
+    expect(p.locator('.local')).to_contain_text('stockées localement')
+    expect(p.locator('.local')).to_contain_text('pas disponibles sur tes autres appareils')
+    for img in p.locator('img').all():
+        img.evaluate('el=>el.decode()')
+    p.screenshot(path='/tmp/lumos-help.png')
+    click('#ok')
     expect(p.locator('#duration')).to_contain_text('3 jours')
     click('#duration')
     p.select_option('#default','0.125')

@@ -1,17 +1,17 @@
 # Lumos
 
-Mémoire visuelle temporaire, en français. Application statique installable, sans compte, sans dépendance d’exécution et sans serveur applicatif.
+Rappels photo temporaires, en français. Application statique installable, sans compte, sans dépendance d’exécution et sans serveur applicatif.
 
 ## Au quotidien
 
 - **Prendre une photo** ouvre la caméra. Au premier usage, autorisez l’accès. Déclenchez et attendez la confirmation « Photo enregistrée ». Aucun formulaire. Lumos ne crée pas de copie dans la galerie avec sa caméra intégrée. Si elle est indisponible, le sélecteur système peut en créer une.
 - **Importer** accepte plusieurs images décodables par le navigateur. Les photos de la galerie restent intactes.
 - **Préciser** après la prise, ou ouvrir une vignette plus tard, permet de renseigner un objet, son emplacement, une note et un album. Validez avec **Enregistrer**. Touchez la photo pour l’agrandir.
-- **Rechercher** combine les mots, sans tenir compte des accents ni des majuscules. Dans Souvenirs, la recherche porte sur les champs saisis, le nom du fichier, la date affichée et le nom de l’album. Dans Albums, elle porte sur les noms d’albums. Aucune analyse visuelle automatique.
+- **Rechercher** combine les mots, sans tenir compte des accents ni des majuscules. Dans Rappels, la recherche porte sur les champs saisis, le nom du fichier, la date affichée et le nom de l’album. Dans Albums, elle porte sur les noms d’albums. Aucune analyse visuelle automatique.
 - **Albums → Créer un album** avant une série de photos. Tant que l’album est ouvert, les captures et imports y sont ajoutés. La flèche de téléchargement dans l’album exporte un ZIP. La flèche dans une fiche exporte un seul original.
 - **Conserver 3 jours** change la durée des prochains ajouts hors album. Hors album, la fiche permet de changer celle d’une seule photo. Au choix, 1, 3, 6 ou 12 heures ou de 1 à 30 jours de 24 heures à partir de l’ajout. Modifier la fiche ne redémarre jamais le délai.
 
-La vue principale privilégie le déclenchement. La recherche et les albums restent accessibles sans imposer de classement préalable. Le paysage et le soleil servent de repères visuels. Aucun rappel, compteur de visites ou mécanisme de fidélisation.
+La vue principale privilégie le déclenchement. La recherche et les albums restent accessibles sans imposer de classement préalable. Le bouton **?** près de « Aucun rappel » présente des exemples et les limites du stockage local. Les rappels sont visuels, sans notifications.
 
 ## Installation sur iPhone
 
@@ -25,7 +25,7 @@ Les fichiers, vignettes, notes, albums et préférences résident dans IndexedDB
 
 - La suppression retire de la base la fiche, sa vignette et les octets de l’original, dans une transaction. Contrôle au démarrage, au retour au premier plan et par minuterie pendant l’utilisation. Si le navigateur est fermé ou suspendu, le nettoyage attend la reprise. L’horloge de l’appareil fait foi. Aucun effacement physique sécurisé du support n’est garanti.
 - Choisissez la durée de l’album à sa création, par exemple 30 jours pour une location. Dans l’album, touchez la date sous les boutons de capture pour modifier cette durée. L’échéance est calculée depuis la création de l’album et s’applique aux photos actuelles et futures. Un déplacement dans un album respecte aussi le plafond de 30 jours depuis l’ajout initial de la photo. En retirant une photo, choisissez une durée individuelle depuis cet ajout. Les anciens albums gardent les dates individuelles tant qu’aucune durée commune n’est enregistrée. Supprimer manuellement un album supprime aussi son contenu après confirmation.
-- Les quotas dépendent du navigateur et de l’espace libre. Navigation privée, effacement des données, désinstallation ou éviction par le système peuvent faire perdre les souvenirs et le cache hors connexion. Aucun mécanisme de restauration. Exporter à temps les éléments importants.
+- Les quotas dépendent du navigateur et de l’espace libre. Navigation privée, effacement des données, désinstallation ou éviction par le système peuvent faire perdre les rappels et le cache hors connexion. Aucun mécanisme de restauration. Exporter à temps les éléments importants.
 - Le stockage local ne constitue pas un coffre chiffré. Toute personne ayant accès à la session peut ouvrir Lumos. Les sites de la même origine partagent l’accès à IndexedDB. Sur GitHub Pages, plusieurs projets du même compte peuvent avoir la même origine. Préférer une origine dédiée si d’autres projets hébergent du code non fiable.
 - Les originaux importés sont les fichiers fournis par le sélecteur, éventuelles métadonnées comprises. Une capture directe est un JPEG issu du flux vidéo, dont la définition dépend du navigateur. Les exports restent en dehors de Lumos après expiration. Le ZIP sans compression préfixe chaque nom par un numéro pour éviter les doublons. Pour un gros album, la mémoire disponible et la limite ZIP classique de 4 Gio peuvent imposer des exports individuels.
 

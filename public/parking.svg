@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170" fill="none" color="#25251f">
+<path fill="#6380bd" d="M0 0h220v170H0z"/>
+<path fill="#405d98" d="M0 104 220 56v114H0z"/>
+<path d="M0 154h220" stroke="#a8bded" stroke-width="32"/>
+<path d="M56 0h101v170H56z" fill="#e1e6f0"/>
+<path d="M157 0h17v170h-17z" fill="#95a7d0"/>
+<path d="M56 37h101v93H56z" fill="#294ccc"/>
+<text x="105" y="98" font-family="Arial" font-size="53" font-weight="bold" text-anchor="middle" fill="#fff">B2</text>
+<path d="M88 115h36l-6-6m6 6-6 6" stroke="white" stroke-width="3"/>
+</svg>

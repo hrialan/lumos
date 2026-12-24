@@ -6,21 +6,25 @@
 <meta name="theme-color" content="#fcfaf6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Lumos · Mémoire visuelle</title>
+<title>Lumos · Rappels photo</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="sun.svg">
+<link rel="icon" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <header>
-  <div class="brand"><img src="sun.svg" alt="" width="40" height="40">Lumos</div>
+  <div class="brand"><img src="logo.svg" alt="" width="40" height="40">Lumos</div>
   <button id="privacy" data-icon="lock">Sur cet appareil</button>
 </header>
 <main>
 <section class="hero">
-  <h1>Un instant à retenir&nbsp;?</h1>
+  <div class="intro">
+    <h1>Rappels <br>photo</h1>
+    <p>Une info à garder <br>quelques jours&nbsp;?</p>
+  </div>
+  <img class="keys" src="keys.svg" alt="">
   <div class="actions">
     <button id="capture" class="dark" data-icon="camera">Prendre une photo</button>
     <button id="import" data-icon="image">Importer</button>
@@ -28,7 +32,7 @@
   <button id="duration" data-icon="timer"></button>
 </section>
 <nav>
-  <button id="photos" data-icon="photos">Souvenirs</button>
+  <button id="photos" data-icon="photos">Rappels</button>
   <button id="albums" data-icon="album">Albums</button>
   <label class="search" data-icon="search"><input id="query" type="search" placeholder="Rechercher…" aria-label="Rechercher" autocomplete="off"></label>
   <button class="circle" id="find" aria-label="Rechercher" data-icon="search"></button>

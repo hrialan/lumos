@@ -50,6 +50,7 @@ function render(){
     const list=members(a.id)
     return {...a,cover:list[0],length:list.length,expires:a.expires??Math.min(...list.map(p=>p.expires))}
   }).sort(byTime):group?members(group):photos
+  $('#sort').hidden=items.length<2
   for(const item of items){
     const p=inAlbums?item.cover:item
     if(!matches(inAlbums?item.name:[p.title,p.place,p.note,p.name,p.album?.name,date(p.created)].join(' '))) continue
@@ -72,11 +73,13 @@ function render(){
     grid.append(card)
   }
   if(!grid.children.length){
-    const [title,info]=query.value.trim()?['Aucun résultat','Essayez un autre mot-clé.']:
-      inAlbums?['Aucun album','Créez un album pour regrouper plusieurs photos.']:
+    const [title,info]=query.value.trim()?['Aucun résultat','Essaie un autre mot-clé.']:
+      inAlbums?['Aucun album','Crée un album pour regrouper plusieurs photos.']:
       group?['Cet album est vide','Les photos prises ou importées ici seront ajoutées à cet album.']:
-      ['Aucun souvenir pour le moment','Prenez une photo ou importez une image pour la retrouver ici.']
-    grid.innerHTML=`<section class="empty"><img src="empty.svg" alt=""><h2>${title}</h2><p>${info}</p></section>`
+      ['Aucun rappel','Photographie un casier, une place de parking ou le contenu d’un carton.']
+    grid.innerHTML=`<section class="empty"><img src="empty.svg" alt=""><div class="empty-title"><h2>${title}</h2>
+      <button id="help" class="circle" aria-label="À quoi sert Lumos ?" aria-haspopup="dialog">?</button></div><p>${info}</p></section>`
+    $('#help').onclick=help
   }
 }
 function navigate(view,id=null){
@@ -128,7 +131,7 @@ function toast(message,id){
 }
 function failure(err){
   console.error(err?.name)
-  const message=err?.name==='QuotaExceededError'?'Stockage plein. Libérez de la place puis réessayez.':'Opération impossible. Vérifiez le stockage local et réessayez.'
+  const message=err?.name==='QuotaExceededError'?'Stockage plein. Libère de la place puis réessaie.':'Opération impossible. Vérifie le stockage local et réessaie.'
   if(dialog.open){
     $('#error').hidden=false
     $('#error').textContent=message
@@ -157,14 +160,28 @@ function durationOptions(n){
   const values=[1/24,3/24,6/24,12/24,...Array.from({length:30},(_,i)=>i+1)]
   return values.map(value=>`<option value="${value}" ${n===value?'selected':''}>${days(value)}</option>`).join('')
 }
+const privacyText='Tes photos et tes notes sont stockées localement dans ce navigateur, sur cet appareil. Lumos ne les envoie à aucun serveur et ne les synchronise pas. Elles ne sont donc pas disponibles sur tes autres appareils.'
+function help(){
+  sheet('À quoi sert Lumos ?',`<p>Tu prends parfois une photo juste pour retenir une information ? Avec la caméra de Lumos, tu peux la garder quelques heures ou quelques jours sans encombrer ta galerie.</p>
+    <ul class="uses">
+      <li><img src="parking.svg" alt="">Retrouver ta voiture au parking</li>
+      <li><img src="keys.svg" alt="">Retenir ton numéro de casier</li>
+      <li><img src="boxes.svg" alt="">Savoir où sont rangés les câbles</li>
+    </ul>
+    <p>Par défaut, un rappel s’efface après 3 jours, sans notification. Pour un état des lieux, tu peux regrouper tes photos dans un album et les garder jusqu’à 30 jours.</p>
+    <div class="local"><h3>${icon('lock')} Sur cet appareil uniquement</h3><p>${privacyText}</p></div>
+    <button class="dark" id="ok">Compris</button>`)
+  $('#ok').onclick=close
+}
 function settings(brief=false){
   sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des photos hors album<select id="default">${durationOptions(duration)}</select></label>
   <p>La durée commence à l’ajout. Lumos supprime les photos expirées pendant l’utilisation ou à la prochaine ouverture.</p>
   ${brief?'':`<h3>Confidentialité</h3>
-  <p>Photos et notes restent dans ce navigateur, sans synchronisation. Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
-  <p>Exportez les originaux importants. Les copies exportées et les photos de votre galerie restent intactes.</p>
+  <p>${privacyText}</p>
+  <p>Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
+  <p>Exporte les originaux importants. Les copies exportées et les photos de ta galerie restent intactes.</p>
   <h3>Sur iPhone</h3>
-  <p>Dans Safari, ouvrez Partager puis Sur l’écran d’accueil. Installez Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
+  <p>Dans Safari, ouvre Partager puis Sur l’écran d’accueil. Installe Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
   if(!brief) $('#offline').textContent=navigator.serviceWorker?.controller?'Application disponible hors connexion.':'Connexion nécessaire pour finaliser l’installation hors ligne.'
   $('#default').onchange=async e=>{
@@ -179,7 +196,7 @@ function settings(brief=false){
 function createAlbum(callback,cancel){
   sheet('Créer un album',`<label>Nom de l’album<input id="name" maxlength="80" placeholder="Ex. Départ du gîte"></label>
   <label>Conserver l’album pendant<select id="albumDays">${durationOptions(duration)}</select></label>
-  <small>Les photos expireront avec l’album, même si vous les ajoutez plus tard.</small>
+  <small>Les photos expireront avec l’album, même si tu les ajoutes plus tard.</small>
   <button id="create" class="dark" disabled>Créer</button>`)
   if(cancel) $('#close').onclick=cancel
   const field=$('#name')
@@ -198,7 +215,7 @@ function createAlbum(callback,cancel){
   }
 }
 function confirmDelete(item,isAlbum=false){
-  sheet(isAlbum?'Supprimer l’album ?':'Supprimer ce souvenir ?',`<p>${isAlbum?'L’album et toutes ses photos seront supprimés.':'La photo et ses informations seront supprimées.'} Cette action est définitive.</p>
+  sheet(isAlbum?'Supprimer l’album ?':'Supprimer ce rappel ?',`<p>${isAlbum?'L’album et toutes ses photos seront supprimés.':'La photo et ses informations seront supprimées.'} Cette action est définitive.</p>
   <button class="pill danger" id="yes">Supprimer définitivement</button><button class="dark" id="no">Annuler</button>`,false,isAlbum?null:item.id)
   $('#no').onclick=()=>isAlbum?close():detail(item.id)
   $('#yes').onclick=async()=>{
@@ -253,7 +270,7 @@ async function exportAlbum(){
     if(list.some(p=>p.expires<=Date.now())) throw Error()
     download(zip,a.name+'.zip')
     toast('Archive ZIP prête')
-  }catch{toast('Export impossible. Téléchargez les photos séparément.')}
+  }catch{toast('Export impossible. Télécharge les photos séparément.')}
 }
 async function zoom(p,draft){
   const file=await original(p)
@@ -267,7 +284,7 @@ function detail(id,draft){
   const p=photos.find(item=>item.id===id)
   if(!p||p.expires<=Date.now()) return refresh()
   const data=draft||p
-  sheet('Souvenir',`<button id="zoom" aria-label="Agrandir la photo"><img class="preview" alt=""></button>
+  sheet('Rappel',`<button id="zoom" aria-label="Agrandir la photo"><img class="preview" alt=""></button>
   <div class="row"><small class="grow">Ajouté le ${date(p.created)}</small>${button('download','download','Exporter l’original')}${button('delete','trash','Supprimer')}</div>
   <label>Objet ou titre<input id="title" maxlength="120" placeholder="Ex. Clés de secours"></label>
   <label>Emplacement<input id="place" maxlength="200" placeholder="Ex. Tiroir du bureau"></label>
@@ -295,7 +312,7 @@ function detail(id,draft){
     const draft=edits()
     const t=db.deadline({...p,expires:draft.expires},draft.album)
     $('#days').parentElement.hidden=!!draft.album?.expires
-    $('#expires').textContent=t<=Date.now()?'Choisissez une durée plus longue.':(draft.album?.expires?(t<draft.album.expires?'Limite de 30 jours le ':'Suppression avec l’album le '):'Suppression le ')+date(t)
+    $('#expires').textContent=t<=Date.now()?'Choisis une durée plus longue.':(draft.album?.expires?(t<draft.album.expires?'Limite de 30 jours le ':'Suppression avec l’album le '):'Suppression le ')+date(t)
     $('#save').disabled=t<=Date.now()
   }
   $('#days').onchange=update
@@ -348,11 +365,11 @@ async function add(files,target=album(),retention=duration){
   await refresh(true)
   if(saved.length) navigate(target?'albums':'photos',target?.id)
   if(full) toast(saved.length+' sur '+files.length+' enregistrée(s). Stockage plein.')
-  else if(saved.length!==files.length) toast(saved.length+' sur '+files.length+' enregistrée(s). Vérifiez le format et l’espace disponible.')
+  else if(saved.length!==files.length) toast(saved.length+' sur '+files.length+' enregistrée(s). Vérifie le format et l’espace disponible.')
   else toast(saved.length===1?'Photo enregistrée':count(saved.length)+' enregistrées',saved.length===1?saved[0]:null)
 }
 function fallback(){
-  sheet('Appareil photo indisponible',`<p>Autorisez la caméra dans les réglages du navigateur ou utilisez le sélecteur système. Celui-ci peut aussi conserver une copie dans votre galerie.</p>${button('system','camera','Ouvrir le sélecteur','dark')}`)
+  sheet('Appareil photo indisponible',`<p>Autorise la caméra dans les réglages du navigateur ou utilise le sélecteur système. Celui-ci peut aussi conserver une copie dans ta galerie.</p>${button('system','camera','Ouvrir le sélecteur','dark')}`)
   $('#system').onclick=()=>{close();$('#native').click()}
 }
 async function camera(facing='environment'){
@@ -432,5 +449,5 @@ try{
   await refresh()
   bind()
 }catch{
-  $('main').innerHTML='<h2>Stockage local indisponible</h2><p>Autorisez les données du site puis rechargez Lumos. Aucune photo ne peut être enregistrée pour le moment.</p>'
+  $('main').innerHTML='<h2>Stockage local indisponible</h2><p>Autorise les données du site puis recharge Lumos. Aucune photo ne peut être enregistrée pour le moment.</p>'
 }
