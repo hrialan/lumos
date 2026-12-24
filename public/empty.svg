@@ -1,0 +1,19 @@
+<svg width="176" height="126" viewBox="0 0 176 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g transform="rotate(-13 71 65)">
+<rect x="34" y="21" width="79" height="89" rx="6" fill="#fffdf7" stroke="#cec6b6" stroke-width="1.5"/>
+<rect x="41" y="28" width="65" height="63" rx="2" fill="#ebe4d6"/>
+<path d="M41 79Q65 53 106 64V91H41" fill="#d3ceb9"/>
+</g>
+<g transform="rotate(10 108 70)">
+<rect x="65" y="23" width="81" height="91" rx="6" fill="#fffefa" stroke="#baaf9b" stroke-width="1.5"/>
+<clipPath id="frame"><rect x="72" y="30" width="67" height="65" rx="2"/></clipPath>
+<g clip-path="url(#frame)">
+<path fill="#ffe5b1" d="M72 30h67v65H72z"/>
+<circle cx="113" cy="55" r="13" fill="#f97340"/>
+<path d="M72 63Q99 59 139 80V95H72" fill="#f3b652"/>
+<path d="M72 92Q103 65 139 64V95H72" fill="#a0a16c"/>
+<path d="M72 76Q105 76 139 95H72" fill="#6a7750"/>
+</g>
+</g>
+<path d="M120 12l2-7m8 10 5-7m3 13 8-4" stroke="#f57841" stroke-linecap="round" stroke-width="2.6"/>
+</svg>

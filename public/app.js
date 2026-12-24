@@ -1,0 +1,411 @@
+import * as db from './db.js'
+import {icon} from './icons.js'
+import {archive} from './zip.js'
+
+const $=s=>document.querySelector(s)
+const dialog=$('dialog'), grid=$('#grid'), bar=$('#bar'), query=$('#query')
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const days=n=>n<1?Math.round(n*24)+' h':n===1?'1 jour':n+' jours'
+const count=n=>n+' photo'+(n>1?'s':'')
+const date=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+const uid=()=>crypto.randomUUID()
+const button=(id,symbol,label,style='circle')=>`<button id="${id}" class="${style}" aria-label="${label}" title="${label}">${icon(symbol)}${style==='circle'?'':label}</button>`
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
+
+let photos=[], albums=[], group=null, tab='photos', duration=3, order=0
+let urls=[],timer,toastTimer,dispose,activeId,toastId
+const album=()=>albums.find(a=>a.id===group)
+const members=id=>photos.filter(p=>p.album?.id===id)
+const channel='BroadcastChannel' in window ? new BroadcastChannel('lumos'):null
+function remaining(p){
+  const ms=p.expires-Date.now()
+  if(ms>db.day) return days(Math.ceil(ms/db.day))
+  if(ms>3600000) return Math.ceil(ms/3600000)+' h'
+  return Math.max(1,Math.ceil(ms/60000))+' min'
+}
+function render(){
+  urls.forEach(url=>URL.revokeObjectURL(url))
+  urls=[]
+  $('#duration').innerHTML=icon('timer')+'Conserver '+days(duration)+icon('down')
+  for(const id of ['photos','albums']) $('#'+id).setAttribute('aria-pressed',String(tab===id))
+  const inAlbums=tab==='albums'&&!group
+  const byTime=(a,b)=>order===2?a.expires-b.expires:order===1?a.created-b.created:b.created-a.created
+  photos.sort(byTime)
+  bar.innerHTML=''
+  if(group){
+    bar.innerHTML=button('back','back','Tous les albums')+'<h2>'+escapeHTML(album().name)+'</h2>'+button('export','download','Exporter les originaux')+button('manage','more','Gérer cet album')
+    $('#back').onclick=()=>navigate('albums')
+    $('#export').disabled=!members(group).length
+    $('#export').onclick=exportAlbum
+    $('#manage').onclick=manage
+  }else if(inAlbums){
+    bar.innerHTML=button('new','plus','Créer un album','pill')
+    $('#new').onclick=()=>createAlbum()
+  }
+  grid.replaceChildren()
+  const terms=normalize(query.value.trim()).split(/\s+/)
+  const matches=s=>terms.every(term=>normalize(s).includes(term))
+  const items=inAlbums?albums.map(a=>{
+    const list=members(a.id)
+    return {...a,cover:list[0],length:list.length,expires:Math.min(...list.map(p=>p.expires))}
+  }).sort(byTime):group?members(group):photos
+  for(const item of items){
+    const p=inAlbums?item.cover:item
+    if(!matches(inAlbums?item.name:[p.title,p.place,p.note,p.name,p.album?.name,date(p.created)].join(' '))) continue
+    const card=document.createElement('button')
+    card.className='card'
+    if(p){
+      const url=URL.createObjectURL(p.thumb)
+      urls.push(url)
+      card.innerHTML=`<img loading="lazy" src="${url}" alt="">`
+    }else card.innerHTML='<div class="cover">'+icon('album')+'</div>'
+    if(inAlbums){
+      card.innerHTML+='<b>'+escapeHTML(item.name)+'</b><small>'+count(item.length)+'</small>'
+      card.onclick=()=>navigate('albums',item.id)
+    }else{
+      card.innerHTML+='<b>'+escapeHTML(p.title||date(p.created))+'</b>'+
+        (p.place?'<span>'+escapeHTML(p.place)+'</span>':'')+
+        '<small>'+icon('timer')+`<span data-remaining="${p.expires}">Encore ${remaining(p)}</span></small>`
+      card.onclick=()=>detail(p.id)
+    }
+    grid.append(card)
+  }
+  if(!grid.children.length){
+    const [title,info]=query.value.trim()?['Aucun résultat','Essayez un autre mot-clé.']:
+      inAlbums?['Aucun album','Créez un album pour regrouper plusieurs photos.']:
+      group?['Cet album est vide','Les photos prises ou importées ici seront ajoutées à cet album.']:
+      ['Aucun souvenir pour le moment','Prenez une photo ou importez une image pour la retrouver ici.']
+    grid.innerHTML=`<section class="empty"><img src="empty.svg" alt=""><h2>${title}</h2><p>${info}</p></section>`
+  }
+}
+function navigate(view,id=null){
+  tab=view
+  group=id
+  query.value=''
+  $('nav').classList.remove('searching')
+  render()
+}
+async function refresh(broadcast=false){
+  const {live,groups}=await db.snapshot()
+  photos=live
+  albums=groups
+  if(group&&!album()) group=null
+  if(activeId&&!photos.some(p=>p.id===activeId)) close()
+  if(toastId&&!photos.some(p=>p.id===toastId)) $('#toast').hidden=true
+  render()
+  if(broadcast) channel?.postMessage('refresh')
+  clearTimeout(timer)
+  scheduleCleanup()
+}
+function scheduleCleanup(){
+  const next=photos.reduce((time,p)=>Math.min(time,p.expires),Infinity)
+  timer=setTimeout(()=>{
+    if(next<=Date.now() || albums.some(a=>a.created+30*db.day<=Date.now()&&!members(a.id).length)){
+      refresh().catch(failure)
+    }else{
+      // Ne pas reconstruire la grille ni interrompre la navigation au clavier.
+      grid.querySelectorAll('[data-remaining]').forEach(el=>{
+        el.textContent='Encore '+remaining({expires:Number(el.dataset.remaining)})
+      })
+      scheduleCleanup()
+    }
+  },Math.max(1,Math.min(60000,next-Date.now())))
+}
+function toast(message,id){
+  clearTimeout(toastTimer)
+  toastId=id
+  const el=$('#toast')
+  el.hidden=false
+  el.textContent=message
+  if(id){
+    const edit=document.createElement('button')
+    edit.textContent='Préciser'
+    edit.onclick=()=>detail(id)
+    el.append(edit)
+  }
+  toastTimer=setTimeout(()=>el.hidden=true,5500)
+}
+function failure(err){
+  console.error(err?.name)
+  const message=err?.name==='QuotaExceededError'?'Stockage plein. Libérez de la place puis réessayez.':'Opération impossible. Vérifiez le stockage local et réessayez.'
+  if(dialog.open){
+    $('#error').hidden=false
+    $('#error').textContent=message
+  }else toast(message)
+}
+function close(){
+  dispose?.()
+  dispose=null
+  activeId=null
+  dialog.close()
+  dialog.replaceChildren()
+}
+function sheet(title,content,full=false,id=null){
+  close()
+  $('#toast').hidden=true
+  activeId=id
+  dialog.className=full?'zoom':''
+  dialog.innerHTML=`<div class="row"><h2 id="heading">${escapeHTML(title)}</h2>${button('close','close','Fermer')}</div><p id="error" class="danger" role="alert" hidden></p><div id="panel">${content}</div>`
+  $('#close').onclick=close
+  dialog.showModal()
+  dialog.scrollTop=0
+}
+dialog.oncancel=e=>{e.preventDefault();$('#close').click()}
+dialog.onclick=e=>{if(e.target===dialog && e.clientY<dialog.getBoundingClientRect().top) close()}
+function durationOptions(n){
+  const values=[1/24,3/24,6/24,12/24,...Array.from({length:30},(_,i)=>i+1)]
+  return values.map(value=>`<option value="${value}" ${n===value?'selected':''}>${days(value)}</option>`).join('')
+}
+function settings(brief=false){
+  sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des prochaines photos<select id="default">${durationOptions(duration)}</select></label>
+  <p>La durée commence à l’ajout. Lumos supprime les photos expirées pendant l’utilisation ou à la prochaine ouverture.</p>
+  ${brief?'':`<h3>Confidentialité</h3>
+  <p>Photos et notes restent dans ce navigateur, sans synchronisation. Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
+  <p>Exportez les originaux importants. Les copies exportées et les photos de votre galerie restent intactes.</p>
+  <h3>Sur iPhone</h3>
+  <p>Dans Safari, ouvrez Partager puis Sur l’écran d’accueil. Installez Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
+  <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
+  if(!brief) $('#offline').textContent=navigator.serviceWorker?.controller?'Application disponible hors connexion.':'Connexion nécessaire pour finaliser l’installation hors ligne.'
+  $('#default').onchange=async e=>{
+    const n=Number(e.target.value)
+    await db.put('preferences','days',n)
+    duration=n
+    channel?.postMessage('refresh')
+    render()
+  }
+  $('#ok').onclick=close
+}
+function createAlbum(callback,cancel){
+  sheet('Créer un album','<label>Nom de l’album<input id="name" maxlength="80" placeholder="Ex. Départ du gîte"></label><button id="create" class="dark" disabled>Créer</button>')
+  if(cancel) $('#close').onclick=cancel
+  const field=$('#name')
+  field.focus()
+  field.oninput=()=>$('#create').disabled=!field.value.trim()
+  field.onkeydown=e=>{if(e.key==='Enter') $('#create').click()}
+  $('#create').onclick=async e=>{
+    e.currentTarget.disabled=true
+    const a={id:uid(),name:field.value.trim(),created:Date.now()}
+    await db.put('albums',a.id,a)
+    await refresh(true)
+    close()
+    if(callback) callback(a)
+    else navigate('albums',a.id)
+  }
+}
+function confirmDelete(item,isAlbum=false){
+  sheet(isAlbum?'Supprimer l’album ?':'Supprimer ce souvenir ?',`<p>${isAlbum?'L’album et toutes ses photos seront supprimés.':'La photo et ses informations seront supprimées.'} Cette action est définitive.</p>
+  <button class="pill danger" id="yes">Supprimer définitivement</button><button class="dark" id="no">Annuler</button>`,false,isAlbum?null:item.id)
+  $('#no').onclick=()=>isAlbum?close():detail(item.id)
+  $('#yes').onclick=async()=>{
+    await db.deleteItem(item.id,isAlbum)
+    close()
+    await refresh(true)
+  }
+}
+function manage(){
+  const a=album()
+  sheet(a.name,`<p>${count(members(a.id).length)} · Chaque photo conserve sa propre date d’expiration.</p>${button('remove','trash','Supprimer l’album','pill danger')}`)
+  $('#remove').onclick=()=>confirmDelete(a,true)
+}
+function download(file,name){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(file)
+  link.download=name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+async function original(p){
+  const file=await db.read('originals',p.id)
+  if(!file||p.expires<=Date.now()) throw Error('expired')
+  return new Blob([file.bytes],{type:file.type})
+}
+async function exportAlbum(){
+  const a=album(),list=members(a.id)
+  toast('Préparation des originaux…')
+  try{
+    const zip=await archive(list,original)
+    if(list.some(p=>p.expires<=Date.now())) throw Error()
+    download(zip,a.name+'.zip')
+    toast('Archive ZIP prête')
+  }catch{toast('Export impossible. Téléchargez les photos séparément.')}
+}
+async function zoom(p,draft){
+  const file=await original(p)
+  sheet(p.title||date(p.created),'<img alt="Photo en grand"><button class="circle" id="return" aria-label="Retour">'+icon('back')+'</button>',true,p.id)
+  const url=URL.createObjectURL(file)
+  dispose=()=>URL.revokeObjectURL(url)
+  $('#panel img').src=url
+  $('#return').onclick=$('#close').onclick=()=>detail(p.id,draft)
+}
+function detail(id,draft){
+  const p=photos.find(item=>item.id===id)
+  if(!p||p.expires<=Date.now()) return refresh()
+  const data=draft||p
+  sheet('Souvenir',`<button id="zoom" aria-label="Agrandir la photo"><img class="preview" alt=""></button>
+  <div class="row"><small class="grow">Ajouté le ${date(p.created)}</small>${button('download','download','Exporter l’original')}${button('delete','trash','Supprimer')}</div>
+  <label>Objet ou titre<input id="title" maxlength="120" placeholder="Ex. Clés de secours"></label>
+  <label>Emplacement<input id="place" maxlength="200" placeholder="Ex. Tiroir du bureau"></label>
+  <label>Note<textarea rows="2" id="note" maxlength="4000"></textarea></label>
+  <label>Album<select id="group"><option value="">Sans album</option>${albums.map(a=>`<option value="${a.id}">${escapeHTML(a.name)}</option>`).join('')}<option value="new">+ Créer un album</option></select></label>
+  <label>Durée depuis l’ajout<select id="days">${durationOptions((data.expires-p.created)/db.day)}</select></label>
+  <small id="expires"></small><button class="dark" id="save">Enregistrer</button>`,false,id)
+  const url=URL.createObjectURL(p.thumb)
+  dispose=()=>URL.revokeObjectURL(url)
+  $('.preview').src=url
+  for(const k of ['title','place','note']) $('#'+k).value=data[k]
+  $('#group').value=data.album?.id||''
+  const edits=()=>({
+    title:$('#title').value.trim(),place:$('#place').value.trim(),note:$('#note').value.trim(),
+    album:albums.find(a=>a.id===$('#group').value)||null,
+    expires:p.created+Number($('#days').value)*db.day
+  })
+  $('#group').onchange=()=>{
+    if($('#group').value==='new'){
+      const draft=edits()
+      createAlbum(a=>detail(id,{...draft,album:a}),()=>detail(id,{...draft,album:data.album}))
+    }
+  }
+  const update=()=>{
+    const t=edits().expires
+    $('#expires').textContent=t<=Date.now()?'Choisissez une durée plus longue.':'Suppression le '+date(t)
+    $('#save').disabled=t<=Date.now()
+  }
+  $('#days').onchange=update
+  update()
+  $('#zoom').onclick=()=>zoom(p,edits())
+  $('#delete').onclick=()=>confirmDelete(p)
+  $('#download').onclick=async()=>download(await original(p),p.name)
+  $('#save').onclick=async()=>{
+    const changes=edits()
+    if(changes.expires<=Date.now()) return update()
+    await db.patchPhoto(id,changes)
+    close()
+    await refresh(true)
+  }
+}
+
+function jpeg(canvas,quality){
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error()),'image/jpeg',quality))
+}
+async function thumbnail(file){
+  const img=new Image(),url=URL.createObjectURL(file)
+  try{
+    img.src=url
+    await img.decode()
+    const canvas=document.createElement('canvas')
+    const ratio=Math.min(1,720/Math.max(img.naturalWidth,img.naturalHeight))
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio))
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    return await jpeg(canvas,.83)
+  }finally{URL.revokeObjectURL(url)}
+}
+async function add(files,target=album(),retention=duration){
+  if(!files.length) return
+  if(files.length>1) toast('Import de '+count(files.length)+'…')
+  const saved=[]
+  let full=false
+  for(const file of files){
+    try{
+      if(file.type==='image/svg+xml') throw Error()
+      const thumb=await thumbnail(file)
+      const created=Date.now(),id=uid()
+      await db.savePhoto({id,created,expires:created+retention*db.day,thumb,name:file.name,
+        title:'',place:'',note:'',album:target||null},file)
+      saved.push(id)
+    }catch(e){
+      if(e.name==='QuotaExceededError'){full=true;break}
+    }
+  }
+  await refresh(true)
+  if(saved.length) navigate(target?'albums':'photos',target?.id)
+  if(full) toast(saved.length+' sur '+files.length+' enregistrée(s). Stockage plein.')
+  else if(saved.length!==files.length) toast(saved.length+' sur '+files.length+' enregistrée(s). Vérifiez le format et l’espace disponible.')
+  else toast(saved.length===1?'Photo enregistrée':count(saved.length)+' enregistrées',saved.length===1?saved[0]:null)
+}
+function fallback(){
+  sheet('Appareil photo indisponible',`<p>Autorisez la caméra dans les réglages du navigateur ou utilisez le sélecteur système. Celui-ci peut aussi conserver une copie dans votre galerie.</p>${button('system','camera','Ouvrir le sélecteur','dark')}`)
+  $('#system').onclick=()=>{close();$('#native').click()}
+}
+async function camera(facing='environment'){
+  if(!navigator.mediaDevices?.getUserMedia) return fallback()
+  sheet(album()?.name||'Prendre une photo',`<video autoplay muted playsinline></video>
+    <div class="controls">${button('pick','image','Importer')}<button class="shutter" aria-label="Déclencher" disabled></button>${button('flip','flip','Changer de caméra')}</div>`,true)
+  const video=$('video'),shutter=$('.shutter')
+  let stream
+  const stop=()=>stream?.getTracks().forEach(t=>t.stop())
+  dispose=stop
+  $('#pick').onclick=()=>{close();$('#files').click()}
+  $('#flip').onclick=()=>camera(facing==='environment'?'user':'environment')
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:4096},height:{ideal:3072}},audio:false})
+    if(!video.isConnected) return stop()
+    video.srcObject=stream
+    await video.play()
+    shutter.disabled=false
+  }catch{
+    if(video.isConnected) fallback()
+    return
+  }
+  shutter.onclick=async()=>{
+    shutter.disabled=true
+    const canvas=document.createElement('canvas')
+    canvas.width=video.videoWidth
+    canvas.height=video.videoHeight
+    canvas.getContext('2d').drawImage(video,0,0)
+    const target=album(),retention=duration
+    const blob=await jpeg(canvas,.96)
+    if(video.isConnected) close()
+    await add([new File([blob],'Lumos-'+Date.now()+'.jpg',{type:'image/jpeg'})],target,retention)
+  }
+}
+function bind(){
+  $('#capture').onclick=()=>camera()
+  $('#import').onclick=()=>$('#files').click()
+  for(const input of [$('#files'),$('#native')]) input.onchange=()=>{
+    const files=[...input.files]
+    input.value=''
+    add(files)
+  }
+  $('#photos').onclick=()=>navigate('photos')
+  $('#albums').onclick=()=>navigate('albums')
+  $('#privacy').onclick=$('#settings').onclick=()=>settings()
+  $('#duration').onclick=()=>settings(true)
+  $('#find').onclick=()=>{
+    if($('nav').classList.toggle('searching')) query.focus()
+    else{query.value='';render()}
+  }
+  query.oninput=render
+  $('#sort').onclick=()=>{
+    const names=['Plus récents','Plus anciens','Expiration proche']
+    sheet('Trier par',names.map((name,i)=>`<button class="pill" data-order="${i}">${i===order?icon('check'):''}${name}</button>`).join(''))
+    document.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>{
+      order=Number(b.dataset.order)
+      close()
+      render()
+    })
+  }
+  const resume=async()=>{
+    duration=await db.read('preferences','days')||3
+    await refresh()
+  }
+  if(channel) channel.onmessage=resume
+  window.onpageshow=resume
+  document.onvisibilitychange=()=>{
+    if(document.hidden){if($('video')) close()}
+    else resume()
+  }
+}
+window.onunhandledrejection=e=>failure(e.reason)
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>toast('Installation hors connexion impossible.'))
+try{
+  await db.openDB()
+  duration=await db.read('preferences','days')||3
+  await refresh()
+  bind()
+}catch{
+  $('main').innerHTML='<h2>Stockage local indisponible</h2><p>Autorisez les données du site puis rechargez Lumos. Aucune photo ne peut être enregistrée pour le moment.</p>'
+}
