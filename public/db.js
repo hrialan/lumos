@@ -40,14 +40,47 @@ export function read(name,id){
 export function put(name,id,value){
   return transact([name],'readwrite',store=>store.put(value,id))
 }
+export function deadline(photo,album){
+  return album?.expires ? Math.min(album.expires,photo.created+30*day) : photo.expires
+}
+
+// Relire l’album dans la transaction pour éviter de recréer un album expiré.
+function writePhoto(photos,albums,photo){
+  if(!photo.album) return photos.put(photo,photo.id)
+  albums.get(photo.album.id).onsuccess=e=>{
+    const album=e.target.result
+    const expires=deadline(photo,album)
+    if(!album || expires<=Date.now()) return photos.transaction.abort()
+    photos.put({...photo,album,expires},photo.id)
+  }
+}
+export function changeAlbumExpiry(id,expires){
+  return transact(stores,'readwrite',(photos,originals,albums)=>{
+    albums.get(id).onsuccess=e=>{
+      const album=e.target.result
+      const now=Date.now()
+      if(!album || album.expires<=now || expires<=now || expires>album.created+30*day){
+        return albums.transaction.abort()
+      }
+      album.expires=expires
+      albums.put(album,id)
+      photos.getAll().onsuccess=event=>{
+        for(const p of event.target.result){
+          if(p.album?.id!==id) continue
+          if(p.expires<=now) remove(photos,originals,p.id)
+          else photos.put({...p,album,expires:deadline(p,album)},p.id)
+        }
+      }
+    }
+  })
+}
 // WebKit peut refuser la sérialisation des Blob, notamment en session éphémère.
 export async function savePhoto(photo,file){
   const bytes=await file.arrayBuffer()
   const thumb=await photo.thumb.arrayBuffer()
   return transact(stores,'readwrite',(photos,originals,albums)=>{
     originals.add({bytes,type:file.type},photo.id)
-    photos.add({...photo,thumb},photo.id)
-    if(photo.album) albums.put(photo.album,photo.album.id)
+    writePhoto(photos,albums,{...photo,thumb})
   })
 }
 export function patchPhoto(id,changes){
@@ -55,8 +88,7 @@ export function patchPhoto(id,changes){
     photos.get(id).onsuccess=e=>{
       const current=e.target.result
       if(!current || current.expires<=Date.now()) return
-      photos.put({...current,...changes},id)
-      if(changes.album) albums.put(changes.album,changes.album.id)
+      writePhoto(photos,albums,{...current,...changes})
     }
   })
 }
@@ -78,8 +110,9 @@ export function snapshot(){
     const all=photos.getAll()
     albums.getAll().onsuccess=e=>{
       const now=Date.now(), live=[], expiredAlbums=new Set()
+      const expired=new Set(e.target.result.filter(a=>a.expires<=now).map(a=>a.id))
       for(const p of all.result){
-        if(p.expires>now) live.push({...p,thumb:new Blob([p.thumb],{type:'image/jpeg'})})
+        if(p.expires>now && !expired.has(p.album?.id)) live.push({...p,thumb:new Blob([p.thumb],{type:'image/jpeg'})})
         else{
           remove(photos,originals,p.id)
           expiredAlbums.add(p.album?.id)
@@ -87,7 +120,8 @@ export function snapshot(){
       }
       const used=new Set(live.map(p=>p.album?.id))
       const groups=e.target.result.filter(a=>{
-        if(used.has(a.id) || (!expiredAlbums.has(a.id) && a.created+30*day>now)) return true
+        // Les anciens albums sans échéance gardent leurs dates individuelles.
+        if(a.expires ? a.expires>now : used.has(a.id) || (!expiredAlbums.has(a.id) && a.created+30*day>now)) return true
         albums.delete(a.id)
         return false
       })

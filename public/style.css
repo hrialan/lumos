@@ -110,8 +110,6 @@ nav.searching [aria-pressed=true]::after{display:none}
 dialog:not(.zoom){margin:auto 0 0;width:100%;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
 }
 @media(max-width:380px){
-#privacy{font-size:0;gap:0;width:30px}
-#privacy svg{width:18px}
 #photos svg,#albums svg{display:none}
 .actions button{padding:0 7px;font-size:14px;gap:4px}
 .hero{padding-inline:8px}

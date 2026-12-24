@@ -27,7 +27,7 @@ function remaining(p){
 function render(){
   urls.forEach(url=>URL.revokeObjectURL(url))
   urls=[]
-  $('#duration').innerHTML=icon('timer')+'Conserver '+days(duration)+icon('down')
+  $('#duration').innerHTML=icon('timer')+(album()?.expires?'Album · jusqu’au '+date(album().expires):'Conserver '+days(duration))+icon('down')
   for(const id of ['photos','albums']) $('#'+id).setAttribute('aria-pressed',String(tab===id))
   const inAlbums=tab==='albums'&&!group
   const byTime=(a,b)=>order===2?a.expires-b.expires:order===1?a.created-b.created:b.created-a.created
@@ -48,7 +48,7 @@ function render(){
   const matches=s=>terms.every(term=>normalize(s).includes(term))
   const items=inAlbums?albums.map(a=>{
     const list=members(a.id)
-    return {...a,cover:list[0],length:list.length,expires:Math.min(...list.map(p=>p.expires))}
+    return {...a,cover:list[0],length:list.length,expires:a.expires??Math.min(...list.map(p=>p.expires))}
   }).sort(byTime):group?members(group):photos
   for(const item of items){
     const p=inAlbums?item.cover:item
@@ -61,7 +61,7 @@ function render(){
       card.innerHTML=`<img loading="lazy" src="${url}" alt="">`
     }else card.innerHTML='<div class="cover">'+icon('album')+'</div>'
     if(inAlbums){
-      card.innerHTML+='<b>'+escapeHTML(item.name)+'</b><small>'+count(item.length)+'</small>'
+      card.innerHTML+='<b>'+escapeHTML(item.name)+'</b><small>'+count(item.length)+(item.expires<Infinity?' · '+date(item.expires):'')+'</small>'
       card.onclick=()=>navigate('albums',item.id)
     }else{
       card.innerHTML+='<b>'+escapeHTML(p.title||date(p.created))+'</b>'+
@@ -99,9 +99,9 @@ async function refresh(broadcast=false){
   scheduleCleanup()
 }
 function scheduleCleanup(){
-  const next=photos.reduce((time,p)=>Math.min(time,p.expires),Infinity)
+  const next=[...photos,...albums].reduce((time,p)=>Math.min(time,p.expires??Infinity),Infinity)
   timer=setTimeout(()=>{
-    if(next<=Date.now() || albums.some(a=>a.created+30*db.day<=Date.now()&&!members(a.id).length)){
+    if(next<=Date.now() || albums.some(a=>!a.expires&&a.created+30*db.day<=Date.now()&&!members(a.id).length)){
       refresh().catch(failure)
     }else{
       // Ne pas reconstruire la grille ni interrompre la navigation au clavier.
@@ -158,7 +158,7 @@ function durationOptions(n){
   return values.map(value=>`<option value="${value}" ${n===value?'selected':''}>${days(value)}</option>`).join('')
 }
 function settings(brief=false){
-  sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des prochaines photos<select id="default">${durationOptions(duration)}</select></label>
+  sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des photos hors album<select id="default">${durationOptions(duration)}</select></label>
   <p>La durée commence à l’ajout. Lumos supprime les photos expirées pendant l’utilisation ou à la prochaine ouverture.</p>
   ${brief?'':`<h3>Confidentialité</h3>
   <p>Photos et notes restent dans ce navigateur, sans synchronisation. Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
@@ -177,7 +177,10 @@ function settings(brief=false){
   $('#ok').onclick=close
 }
 function createAlbum(callback,cancel){
-  sheet('Créer un album','<label>Nom de l’album<input id="name" maxlength="80" placeholder="Ex. Départ du gîte"></label><button id="create" class="dark" disabled>Créer</button>')
+  sheet('Créer un album',`<label>Nom de l’album<input id="name" maxlength="80" placeholder="Ex. Départ du gîte"></label>
+  <label>Conserver l’album pendant<select id="albumDays">${durationOptions(duration)}</select></label>
+  <small>Les photos expireront avec l’album, même si vous les ajoutez plus tard.</small>
+  <button id="create" class="dark" disabled>Créer</button>`)
   if(cancel) $('#close').onclick=cancel
   const field=$('#name')
   field.focus()
@@ -186,6 +189,7 @@ function createAlbum(callback,cancel){
   $('#create').onclick=async e=>{
     e.currentTarget.disabled=true
     const a={id:uid(),name:field.value.trim(),created:Date.now()}
+    a.expires=a.created+Number($('#albumDays').value)*db.day
     await db.put('albums',a.id,a)
     await refresh(true)
     close()
@@ -205,7 +209,26 @@ function confirmDelete(item,isAlbum=false){
 }
 function manage(){
   const a=album()
-  sheet(a.name,`<p>${count(members(a.id).length)} · Chaque photo conserve sa propre date d’expiration.</p>${button('remove','trash','Supprimer l’album','pill danger')}`)
+  sheet(a.name,`<label>Durée depuis la création de l’album<select id="albumDays">${durationOptions(a.expires?(a.expires-a.created)/db.day:duration)}</select></label>
+  <p id="deadline"></p>
+  <button class="dark" id="apply">Enregistrer</button>
+  ${button('remove','trash','Supprimer l’album','pill danger')}`)
+  const select=$('#albumDays')
+  const expiry=()=>a.created+Number(select.value)*db.day
+  for(const opt of select.options) opt.disabled=a.created+Number(opt.value)*db.day<=Date.now()
+  if(select.selectedOptions[0].disabled) select.value='30'
+  const update=()=>{
+    $('#deadline').textContent=expiry()<=Date.now()?'La limite de 30 jours est atteinte.':
+      'L’album et ses photos seront supprimés le '+date(expiry())+'. Chaque photo reste limitée à 30 jours depuis son ajout.'
+    $('#apply').disabled=expiry()<=Date.now()
+  }
+  select.onchange=update
+  update()
+  $('#apply').onclick=async()=>{
+    await db.changeAlbumExpiry(a.id,expiry())
+    close()
+    await refresh(true)
+  }
   $('#remove').onclick=()=>confirmDelete(a,true)
 }
 function download(file,name){
@@ -250,7 +273,7 @@ function detail(id,draft){
   <label>Emplacement<input id="place" maxlength="200" placeholder="Ex. Tiroir du bureau"></label>
   <label>Note<textarea rows="2" id="note" maxlength="4000"></textarea></label>
   <label>Album<select id="group"><option value="">Sans album</option>${albums.map(a=>`<option value="${a.id}">${escapeHTML(a.name)}</option>`).join('')}<option value="new">+ Créer un album</option></select></label>
-  <label>Durée depuis l’ajout<select id="days">${durationOptions((data.expires-p.created)/db.day)}</select></label>
+  <label>Durée depuis l’ajout<select id="days">${durationOptions(data.album?.expires?duration:(data.expires-p.created)/db.day)}</select></label>
   <small id="expires"></small><button class="dark" id="save">Enregistrer</button>`,false,id)
   const url=URL.createObjectURL(p.thumb)
   dispose=()=>URL.revokeObjectURL(url)
@@ -266,11 +289,13 @@ function detail(id,draft){
     if($('#group').value==='new'){
       const draft=edits()
       createAlbum(a=>detail(id,{...draft,album:a}),()=>detail(id,{...draft,album:data.album}))
-    }
+    }else update()
   }
   const update=()=>{
-    const t=edits().expires
-    $('#expires').textContent=t<=Date.now()?'Choisissez une durée plus longue.':'Suppression le '+date(t)
+    const draft=edits()
+    const t=db.deadline({...p,expires:draft.expires},draft.album)
+    $('#days').parentElement.hidden=!!draft.album?.expires
+    $('#expires').textContent=t<=Date.now()?'Choisissez une durée plus longue.':(draft.album?.expires?(t<draft.album.expires?'Limite de 30 jours le ':'Suppression avec l’album le '):'Suppression le ')+date(t)
     $('#save').disabled=t<=Date.now()
   }
   $('#days').onchange=update
@@ -280,7 +305,7 @@ function detail(id,draft){
   $('#download').onclick=async()=>download(await original(p),p.name)
   $('#save').onclick=async()=>{
     const changes=edits()
-    if(changes.expires<=Date.now()) return update()
+    if(db.deadline({...p,...changes},changes.album)<=Date.now()) return update()
     await db.patchPhoto(id,changes)
     close()
     await refresh(true)
@@ -372,8 +397,8 @@ function bind(){
   }
   $('#photos').onclick=()=>navigate('photos')
   $('#albums').onclick=()=>navigate('albums')
-  $('#privacy').onclick=$('#settings').onclick=()=>settings()
-  $('#duration').onclick=()=>settings(true)
+  $('#privacy').onclick=()=>settings()
+  $('#duration').onclick=()=>album()?manage():settings(true)
   $('#find').onclick=()=>{
     if($('nav').classList.toggle('searching')) query.focus()
     else{query.value='';render()}
