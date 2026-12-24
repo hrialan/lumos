@@ -29,23 +29,63 @@ def intercept(route):
 with sync_playwright() as w:
     engine=w.webkit if os.getenv('WEBKIT') else w.chromium
     browser=engine.launch()
-    context=browser.new_context(service_workers='block')
+    context=browser.new_context(service_workers='block',user_agent='iPhone')
     context.route('**/*',intercept)
     p=context.new_page()
     p.set_default_timeout(5000)
     p.on('console',lambda msg: print(msg.text) if msg.type=='error' else None)
     with p.expect_request(endpoint+'?*'):
         p.goto(base+'?test=fictif',referer='https://example.org/fictif')
+    p.click('#help')
+    p.click('#ok')
+    p.click('#privacy')
+    p.click('#install-info')
+    p.click('#ok')
+    p.click('#duration')
+    p.select_option('#default','7')
+    p.click('#ok')
     p.click('#albums')
+    p.click('#new')
+    p.fill('#name','Album fictif')
+    p.click('#create')
+    p.wait_for_selector('#manage')
     p.click('#photos')
     p.fill('#query','fictif')
-    p.set_input_files('#files',Path('public/icon-192.png'))
+    p.fill('#query','fictif modifié')
+    p.fill('#query','')
+    pic=Path('public/icon-192.png')
+    with p.expect_file_chooser() as picker:
+        p.click('#capture')
+    picker.value.set_files(pic)
     p.wait_for_selector('.card')
-    assert len(requests)==2, [r.url for r in requests]
+    p.click('.card')
+    p.fill('#note','note fictive')
+    p.click('#save')
+    p.wait_for_selector('dialog',state='hidden')
+    p.click('.card')
+    with p.expect_download():
+        p.click('#download')
+    p.click('#delete')
+    p.click('#no')
+    p.click('#delete')
+    p.click('#yes')
+    p.wait_for_selector('.empty')
+    with p.expect_request('**/count?p=photo_import*'):
+        p.set_input_files('#files',[pic,pic])
+    p.wait_for_selector('.card')
+    expected=['help_open','install_guide','retention_changed','album_created','search',
+              'camera_open','photo_saved','photo_export','photo_deleted','photo_import']
     assert all(not r.headers.get('referer') for r in requests)
-    hit=requests[1]
-    params=parse_qs(urlsplit(hit.url).query)
-    assert params['p']==['/lumos/'] and params['t']==['Lumos']
-    assert set(params)<={'p','t','rnd','b'} and not hit.post_data
-    print(engine.name, 'OK',params)
+    hits=[]
+    for req in requests[1:]:
+        assert req.url.startswith(endpoint+'?') and not req.post_data
+        params=parse_qs(urlsplit(req.url).query)
+        assert not set(params)-{'p','e','t','rnd','b'}
+        if 'e' in params:
+            assert params['e']==['true'] and 't' not in params
+            hits.extend(params['p'])
+        else:
+            assert params['p']==['/lumos/'] and params['t']==['Lumos']
+    assert sorted(hits)==sorted(expected) and len(requests)==12, hits
+    print(engine.name, 'OK',hits)
     browser.close()

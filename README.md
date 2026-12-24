@@ -27,9 +27,22 @@ Les fichiers, vignettes, notes, albums et préférences résident dans IndexedDB
 
 ### Mesure d’audience
 
-Sur GitHub Pages, [GoatCounter](https://hrialan-lumos.goatcounter.com/) compte un chargement visible par document en ligne. Les changements d’onglet dans Lumos, recherches, captures et imports ne déclenchent aucun événement. Hors ligne et sur localhost, Lumos ne charge pas le compteur. Aucun rattrapage des visites hors ligne.
+Sur GitHub Pages, [GoatCounter](https://hrialan-lumos.goatcounter.com/) compte un chargement visible par document en ligne. Dix types d’actions sont également comptés. Hors ligne et sur localhost, aucun événement n’est envoyé. Aucun rattrapage des actions hors ligne.
 
-Le script [count.v5.js](https://gc.zgo.at/count.v5.js) est chargé de façon asynchrone avec vérification d’intégrité. Le compteur reçoit un chemin fixe `/lumos/`, le titre `Lumos`, un indicateur de robot et une valeur aléatoire anti-cache. Le navigateur communique également des informations techniques comme son adresse IP et son agent utilisateur lors des requêtes. Les paramètres d’URL, le site référent et la taille d’écran sont exclus. Un bloqueur de contenu peut empêcher le comptage sans affecter l’application.
+| Événement | Déclenchement |
+| --- | --- |
+| `camera_open` | Clic sur « Prendre une photo », même en cas d’annulation |
+| `photo_saved` | Enregistrement réussi depuis le parcours de capture |
+| `photo_import` | Import réussi d’au moins une image, une fois par lot |
+| `album_created` | Création enregistrée |
+| `photo_deleted` | Suppression individuelle confirmée, hors expiration et suppression d’album |
+| `photo_export` | Lancement du téléchargement individuel, hors ZIP |
+| `search` | Première saisie non vide, jusqu’à effacement ou réinitialisation de la recherche |
+| `retention_changed` | Modification enregistrée de la durée par défaut, d’une photo ou d’un album |
+| `install_guide` | Ouverture du guide d’installation |
+| `help_open` | Ouverture de l’aide |
+
+Le script [count.v5.js](https://gc.zgo.at/count.v5.js) est chargé de façon asynchrone avec vérification d’intégrité. Le compteur reçoit un chemin fixe `/lumos/` et le titre `Lumos` pour une visite, ou uniquement un nom prédéfini et le marqueur d’événement pour une action. Il reçoit également un indicateur de robot, une valeur aléatoire anti-cache et les informations techniques de connexion (adresse IP et agent utilisateur). Aucun contenu utilisateur, paramètre d’URL, référent ou dimension d’écran n’est transmis. Un bloqueur de contenu peut empêcher le comptage sans affecter l’application.
 
 ### Stockage local
 

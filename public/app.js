@@ -13,6 +13,7 @@ const uid=()=>crypto.randomUUID()
 const button=(id,symbol,label,style='circle')=>`<button id="${id}" class="${style}" aria-label="${label}" title="${label}">${icon(symbol)}${style==='circle'?'':label}</button>`
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
 
+let searchStarted=false
 let photos=[], albums=[], group=null, tab='photos', duration=3, order=0
 let urls=[],timer,toastTimer,dispose,activeId,toastId
 const album=()=>albums.find(a=>a.id===group)
@@ -85,7 +86,7 @@ function render(){
 function navigate(view,id=null){
   tab=view
   group=id
-  query.value=''
+  query.value='';searchStarted=false
   $('nav').classList.remove('searching')
   render()
 }
@@ -163,6 +164,7 @@ function durationOptions(n){
 const version=$('meta[name="lumos-version"]').content
 const privacyText='Tes photos et tes notes sont stockées localement dans ce navigateur, sur cet appareil. Lumos ne les envoie à aucun serveur et ne les synchronise pas. Elles ne sont donc pas disponibles sur tes autres appareils.'
 function help(){
+  track('help_open')
   sheet('À quoi sert Lumos ?',`<p>Tu prends parfois une photo juste pour retenir une information ? Lumos la garde quelques heures ou quelques jours, puis l’efface automatiquement.</p>
     <ul class="uses">
       <li><img src="parking.svg" alt="">Retrouver ta voiture au parking</li>
@@ -176,6 +178,7 @@ function help(){
 }
 const android=/Android/i.test(navigator.userAgent)
 function installationGuide(){
+  track('install_guide')
   const steps=android
     ? `<li>Dans Chrome, ouvre le menu <strong>⋮</strong>.</li>
        <li>Choisis <strong>Ajouter à l’écran d’accueil</strong>.</li>
@@ -216,7 +219,7 @@ function settings(brief=false){
   <p>Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
   <p>Exporte les originaux importants. Les copies exportées et les photos de ta galerie restent intactes.</p>
   <h3>Mesure d’audience</h3>
-  <p>En ligne, GoatCounter compte les chargements de Lumos. Il reçoit ton adresse IP et les informations techniques du navigateur lors de la connexion. Tes photos, tes saisies et tes actions dans l’application ne lui sont pas envoyées.</p>
+  <p>En ligne, GoatCounter compte les visites et les actions liées aux photos, aux albums, à la recherche, aux durées et aux guides. Seul le type d’action est transmis, sans photo, nom d’album, mot recherché ni autre saisie. La connexion communique aussi ton adresse IP et des informations techniques sur ton navigateur.</p>
   <button class="pill" id="install-info" aria-haspopup="dialog">Ajouter à l’écran d’accueil</button>
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
   if(!brief){
@@ -233,6 +236,7 @@ function settings(brief=false){
   $('#default').onchange=async e=>{
     const n=Number(e.target.value)
     await db.put('preferences','days',n)
+    if(duration!==n) track('retention_changed')
     duration=n
     channel?.postMessage('refresh')
     render()
@@ -254,6 +258,7 @@ function createAlbum(callback,cancel){
     const a={id:uid(),name:field.value.trim(),created:Date.now()}
     a.expires=a.created+Number($('#albumDays').value)*db.day
     await db.put('albums',a.id,a)
+    track('album_created')
     await refresh(true)
     close()
     if(callback) callback(a)
@@ -266,6 +271,7 @@ function confirmDelete(item,isAlbum=false){
   $('#no').onclick=()=>isAlbum?close():detail(item.id)
   $('#yes').onclick=async()=>{
     await db.deleteItem(item.id,isAlbum)
+    if(!isAlbum) track('photo_deleted')
     close()
     await refresh(true)
   }
@@ -288,7 +294,9 @@ function manage(){
   select.onchange=update
   update()
   $('#apply').onclick=async()=>{
-    await db.changeAlbumExpiry(a.id,expiry())
+    const next=expiry()
+    await db.changeAlbumExpiry(a.id,next)
+    if(next!==a.expires) track('retention_changed')
     close()
     await refresh(true)
   }
@@ -365,11 +373,15 @@ function detail(id,draft){
   update()
   $('#zoom').onclick=()=>zoom(p,edits())
   $('#delete').onclick=()=>confirmDelete(p)
-  $('#download').onclick=async()=>download(await original(p),p.name)
+  $('#download').onclick=async()=>{
+    download(await original(p),p.name)
+    track('photo_export')
+  }
   $('#save').onclick=async()=>{
     const changes=edits()
     if(db.deadline({...p,...changes},changes.album)<=Date.now()) return update()
     await db.patchPhoto(id,changes)
+    if(!changes.album?.expires && changes.expires!==p.expires) track('retention_changed')
     close()
     await refresh(true)
   }
@@ -391,7 +403,7 @@ async function thumbnail(file){
     return await jpeg(canvas,.83)
   }finally{URL.revokeObjectURL(url)}
 }
-async function add(files,target=album(),retention=duration){
+async function add(files,target,retention,source='camera'){
   if(!files.length) return
   if(files.length>1) toast('Import de '+count(files.length)+'…')
   const saved=[]
@@ -409,7 +421,10 @@ async function add(files,target=album(),retention=duration){
     }
   }
   await refresh(true)
-  if(saved.length) navigate(target?'albums':'photos',target?.id)
+  if(saved.length){
+    track(source==='import'?'photo_import':'photo_saved')
+    navigate(target?'albums':'photos',target?.id)
+  }
   if(full) toast(saved.length+' sur '+files.length+' enregistrée(s). Stockage plein.')
   else if(saved.length!==files.length) toast(saved.length+' sur '+files.length+' enregistrée(s). Vérifie le format et l’espace disponible.')
   else toast(saved.length===1?'Photo enregistrée':count(saved.length)+' enregistrées',saved.length===1?saved[0]:null)
@@ -461,7 +476,11 @@ async function protect(task){
 function bind(){
   const nativeCamera=android || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
-  $('#capture').onclick=()=>nativeCamera ? $('#native').click() : camera()
+  $('#capture').onclick=()=>{
+    track('camera_open')
+    if(nativeCamera) $('#native').click()
+    else camera()
+  }
   $('#import').onclick=()=>$('#files').click()
   for(const input of [$('#files'),$('#native')]){
     input.onclick=()=>{picker={target:album(),retention:duration}}
@@ -471,7 +490,7 @@ function bind(){
       const {target,retention}=picker||{target:album(),retention:duration}
       picker=null
       input.value=''
-      protect(()=>add(files,target,retention))
+      protect(()=>add(files,target,retention,input.id==='files'?'import':'camera'))
     }
   }
   $('#photos').onclick=()=>navigate('photos')
@@ -480,9 +499,13 @@ function bind(){
   $('#duration').onclick=()=>album()?manage():settings(true)
   $('#find').onclick=()=>{
     if($('nav').classList.toggle('searching')) query.focus()
-    else{query.value='';render()}
+    else{query.value='';searchStarted=false;render()}
   }
-  query.oninput=render
+  query.oninput=()=>{
+    if(query.value.trim() && !searchStarted) track('search')
+    searchStarted=!!query.value.trim()
+    render()
+  }
   $('#sort').onclick=()=>{
     const names=['Plus récents','Plus anciens','Expiration proche']
     sheet('Trier par',names.map((name,i)=>`<button class="pill" data-order="${i}">${i===order?icon('check'):''}${name}</button>`).join(''))
@@ -504,9 +527,21 @@ function bind(){
   }
 }
 // Le compteur est facultatif. Aucun accès réseau en développement ou hors ligne.
+const events=new Set([
+  'camera_open','photo_saved','photo_import','album_created','photo_deleted',
+  'photo_export','search','retention_changed','install_guide','help_open'
+])
+let sendEvent
+function track(name){
+  if(navigator.onLine && events.has(name)) sendEvent?.(name)
+}
 function measurePageView(){
   if(location.origin!=='https://hrialan.github.io' || !navigator.onLine || window.top!==window) return
+  // Queue only allowlisted event names while the script loads.
+  const pending=[]
+  sendEvent=name=>{if(pending.length<20) pending.push(name)}
   const script=document.createElement('script')
+  script.onerror=()=>{sendEvent=null}
   script.async=true
   script.src='https://gc.zgo.at/count.v5.js'
   script.crossOrigin='anonymous'
@@ -518,8 +553,16 @@ function measurePageView(){
     if(!counter?.count) return
     // Liste explicite des champs. Exclut notamment URL, provenance et taille d’écran.
     const bot=counter.get_data().b
-    counter.get_data=()=>({p:'/lumos/',t:'Lumos',b:bot})
-    counter.count()
+    counter.get_data=({path}={})=>events.has(path)
+      ? {p:path,e:true,b:bot}
+      : {p:'/lumos/',t:'Lumos',b:bot}
+    sendEvent=path=>{
+      try{counter.count({path})}catch{/* Blocked analytics must not interrupt Lumos. */}
+    }
+    if(navigator.onLine){
+      sendEvent()
+      pending.forEach(track)
+    }
   }
   document.head.append(script)
 }
