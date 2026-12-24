@@ -11,7 +11,7 @@ Rappels photo temporaires, en français. Application statique installable, sans 
 - **Albums → Créer un album** avant une série de photos. Tant que l’album est ouvert, les captures et imports y sont ajoutés. La flèche de téléchargement dans l’album exporte un ZIP. La flèche dans une fiche exporte un seul original.
 - **Conserver 3 jours** change la durée des prochains ajouts hors album. Hors album, la fiche permet de changer celle d’une seule photo. Au choix, 1, 3, 6 ou 12 heures ou de 1 à 30 jours de 24 heures à partir de l’ajout. Modifier la fiche ne redémarre jamais le délai.
 
-La vue principale privilégie le déclenchement. La recherche et les albums restent accessibles sans imposer de classement préalable. Le bouton **?** près de « Aucun rappel » présente des exemples et les limites du stockage local. Les rappels sont visuels, sans notifications.
+La vue principale privilégie le déclenchement. La recherche et les albums restent accessibles sans imposer de classement préalable. **Sur cet appareil → À quoi sert Lumos ?** ou le bouton **?** près de « Aucun rappel » présente des exemples et les limites du stockage local. Les rappels sont visuels, sans notifications.
 
 ## Installation sur iPhone
 

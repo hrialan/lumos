@@ -76,7 +76,7 @@ function render(){
     const [title,info]=query.value.trim()?['Aucun résultat','Essaie un autre mot-clé.']:
       inAlbums?['Aucun album','Crée un album pour regrouper plusieurs photos.']:
       group?['Cet album est vide','Les photos prises ou importées ici seront ajoutées à cet album.']:
-      ['Aucun rappel','Photographie un casier, une place de parking ou le contenu d’un carton.']
+      ['Aucun rappel','Photographie un casier, ta place de parking ou l’état de ta location.']
     grid.innerHTML=`<section class="empty"><img src="empty.svg" alt=""><div class="empty-title"><h2>${title}</h2>
       <button id="help" class="circle" aria-label="À quoi sert Lumos ?" aria-haspopup="dialog">?</button></div><p>${info}</p></section>`
     $('#help').onclick=help
@@ -166,9 +166,9 @@ function help(){
     <ul class="uses">
       <li><img src="parking.svg" alt="">Retrouver ta voiture au parking</li>
       <li><img src="keys.svg" alt="">Retenir ton numéro de casier</li>
-      <li><img src="boxes.svg" alt="">Savoir où sont rangés les câbles</li>
+      <li><img src="hills.jpg" alt="">Faire l’état des lieux d’un logement ou d’une voiture de location</li>
     </ul>
-    <p>Par défaut, un rappel s’efface après 3 jours, sans notification. Pour un état des lieux, tu peux regrouper tes photos dans un album et les garder jusqu’à 30 jours.</p>
+    <p>Par défaut, un rappel s’efface après 3 jours, sans notification. Pour garder une série de photos jusqu’à 30 jours, regroupe-les dans un album.</p>
     <div class="local"><h3>${icon('lock')} Sur cet appareil uniquement</h3><p>${privacyText}</p></div>
     <button class="dark" id="ok">Compris</button>`)
   $('#ok').onclick=close
@@ -183,7 +183,15 @@ function settings(brief=false){
   <h3>Sur iPhone</h3>
   <p>Dans Safari, ouvre Partager puis Sur l’écran d’accueil. Installe Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
-  if(!brief) $('#offline').textContent=navigator.serviceWorker?.controller?'Application disponible hors connexion.':'Connexion nécessaire pour finaliser l’installation hors ligne.'
+  if(!brief){
+    const about=document.createElement('button')
+    about.id='about'
+    about.className='pill'
+    about.textContent='À quoi sert Lumos ?'
+    about.onclick=help
+    $('#panel').prepend(about)
+    $('#offline').textContent=navigator.serviceWorker?.controller?'Application disponible hors connexion.':'Connexion nécessaire pour finaliser l’installation hors ligne.'
+  }
   $('#default').onchange=async e=>{
     const n=Number(e.target.value)
     await db.put('preferences','days',n)
