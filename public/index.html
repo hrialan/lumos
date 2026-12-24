@@ -38,6 +38,15 @@
 <div id="bar"></div>
 <div id="grid"></div>
 </main>
+<aside id="install" aria-labelledby="install-title" hidden>
+  <img src="icon-180.png" alt="" width="44" height="44">
+  <div>
+    <h2 id="install-title">Avant ta première photo</h2>
+    <p>Ajoute Lumos à ton écran d’accueil pour un accès rapide. Les rappels créés ici ne sont pas toujours visibles dans l’app installée.</p>
+    <button id="install-guide" aria-haspopup="dialog">Comment l’installer ?</button>
+  </div>
+  <button id="dismiss-install" aria-label="Fermer la suggestion" data-icon="close"></button>
+</aside>
 <input type="file" accept="image/*" multiple hidden id="files">
 <input type="file" accept="image/*" capture="environment" hidden id="native">
 <dialog aria-labelledby="heading"></dialog>

@@ -17,7 +17,7 @@ url=f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as w, TemporaryDirectory() as temp:
     webkit=os.environ.get("WEBKIT")
     browser=w.webkit.launch() if webkit else w.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
-    context=browser.new_context(is_mobile=True,has_touch=True)
+    context=browser.new_context(is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone) Mobile Safari',viewport={'width':390,'height':844})
     if webkit:
         context.add_init_script("""Object.defineProperty(navigator,'mediaDevices',{value:{
           getUserMedia:async()=>{
@@ -35,15 +35,26 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
     p.on('request',lambda r: external.append(r.url) if r.url.startswith('http') and not r.url.startswith(url) else None)
     p.goto(url)
     p.wait_for_selector('.empty')
+    for width,height in [(320,568),(375,667),(390,740)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        expect(p.locator('#install')).to_be_in_viewport(ratio=1)
+        p.locator('#capture').click(trial=True)
     for width in [1280,768,320,390]:
         p.set_viewport_size(dict(width=width,height=844))
         p.screenshot(path=f'/tmp/lumos-{width}.png')
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    expect(p.locator('#install')).to_be_visible()
+    expect(p.locator('#capture')).to_be_in_viewport()
+    p.click('#install-guide')
+    expect(p.locator('.steps')).to_contain_text('Safari')
+    p.click('#ok')
+    expect(p.locator('#install')).to_be_hidden()
     p.evaluate('navigator.serviceWorker.ready')
     p.wait_for_function('!!navigator.serviceWorker.controller')
     context.set_offline(True)
     p.reload()
     p.wait_for_selector('.empty')
+    expect(p.locator('#install')).to_be_hidden()
     click=p.click
     expect(p.locator('#photos')).to_have_text('Rappels')
     expect(p.locator('.brand img')).to_have_attribute('src','logo.svg')
@@ -151,6 +162,23 @@ with sync_playwright() as w, TemporaryDirectory() as temp:
     click('#ok')
     assert not external,external
     assert not errors,errors
+    for installed in (True,False):
+        other=browser.new_context(is_mobile=True,has_touch=True,viewport={'width':390,'height':844},user_agent='iPhone' if installed else 'Android')
+        if installed:
+            other.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+        page=other.new_page()
+        page.goto(url)
+        page.wait_for_selector('.empty')
+        if installed:
+            expect(page.locator('#install')).to_be_hidden()
+        else:
+            page.click('#install-guide')
+            expect(page.locator('.steps')).to_contain_text('Chrome')
+            page.click('#ok')
+            page.reload()
+            page.wait_for_selector('.empty')
+            expect(page.locator('#install')).to_be_hidden()
+        other.close()
     print('OK')
     browser.close()
 server.shutdown()

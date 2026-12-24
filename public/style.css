@@ -137,3 +137,27 @@ h1{height:124px;font-size:27px}
 }
 #save{position:sticky;bottom:0;box-shadow:0 12px 0 5px var(--paper)}
 #panel{grid-template-columns:minmax(0,1fr)}
+#install{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:flex-start;gap:12px;width:min(100%,440px);margin:18px auto 0;padding:16px 8px 4px 16px;background:#fffefa;border:1px solid #e8dfd1;border-radius:22px;box-shadow:0 6px 26px #4930151c;z-index:1}
+#install img{border-radius:12px;box-shadow:0 1px 5px #34271521}
+#install-title{font-size:17px}
+#install p{font-size:14px;line-height:1.35;margin:5px 0 0}
+#install-guide{color:#ae3c16;font-size:15px}
+#dismiss-install{flex:none;width:44px;margin:-10px -4px 0 -12px}
+.steps{padding-left:22px;margin:0;line-height:1.45}
+.steps li{padding:5px 0 5px 4px}
+.steps li::marker{font-weight:bold;color:#ae3c16}
+@media(max-height:810px), (max-width:360px){
+body:has(#install:not([hidden])) .empty{padding-top:18px}
+body:has(#install:not([hidden])) .empty img{display:none}
+}
+@media(max-height:880px){
+body:has(#install:not([hidden])) .empty{padding-top:24px}
+}
+@media(max-height:660px){
+body:has(#install:not([hidden])) .empty p{display:none}
+}
+@media(max-height:580px){
+#install{position:relative;bottom:auto;margin-top:0;margin-bottom:12px}
+body:has(#install:not([hidden])){display:flex;flex-direction:column}
+body:has(#install:not([hidden])) main{order:1}
+}

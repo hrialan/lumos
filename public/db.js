@@ -4,14 +4,16 @@ let db
 export function openDB(){
   return new Promise((resolve,reject)=>{
     const req = indexedDB.open('lumos',1)
-    req.onupgradeneeded = ()=>{
+    let firstVisit=false
+    req.onupgradeneeded = event=>{
+      firstVisit=event.oldVersion===0
       for(const name of ['photos','originals','albums','preferences']) req.result.createObjectStore(name)
     }
     req.onerror = ()=>reject(req.error)
     req.onsuccess = ()=>{
       db=req.result
       db.onversionchange=()=>db.close()
-      resolve()
+      resolve(firstVisit)
     }
   })
 }

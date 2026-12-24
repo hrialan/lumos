@@ -15,6 +15,8 @@ La vue principale privilégie le déclenchement. La recherche et les albums rest
 
 ## Installation sur iPhone
 
+Lors de la création de la base locale sur mobile, une invitation non bloquante propose l’installation. Elle disparaît au premier geste et ne revient pas au rechargement. Effacer les données du site ou ouvrir un nouveau navigateur peut la faire réapparaître. Le guide reste accessible dans **Sur cet appareil → Ajouter à l’écran d’accueil**.
+
 1. Ouvrir le site HTTPS dans Safari. Choisir **Partager → Sur l’écran d’accueil**, puis ouvrir Lumos depuis l’icône.
 2. Effectuer le premier chargement de cette installation en ligne. Vérifier la mention de disponibilité hors connexion dans **Sur cet appareil** avant de partir.
 3. Utiliser de préférence toujours la même installation. Safari et l’application installée peuvent avoir des espaces de stockage distincts.

@@ -173,6 +173,37 @@ function help(){
     <button class="dark" id="ok">Compris</button>`)
   $('#ok').onclick=close
 }
+const android=/Android/i.test(navigator.userAgent)
+function installationGuide(){
+  const steps=android
+    ? `<li>Dans Chrome, ouvre le menu <strong>⋮</strong>.</li>
+       <li>Choisis <strong>Ajouter à l’écran d’accueil</strong>.</li>
+       <li>Confirme avec <strong>Installer</strong> ou <strong>Ajouter</strong>.</li>`
+    : `<li>Dans Safari, touche <strong>Partager</strong>. Selon la disposition, ouvre d’abord le menu <strong>…</strong>.</li>
+       <li>Choisis <strong>Sur l’écran d’accueil</strong>.</li>
+       <li>Active <strong>Ouvrir comme app web</strong> si proposé, puis touche <strong>Ajouter</strong>.</li>`
+  sheet('Lumos sur ton écran d’accueil',`
+    <ol class="steps">${steps}</ol>
+    <div class="local"><h3>${icon('lock')} Avant ta première photo</h3>
+    <p>Ouvre Lumos depuis sa nouvelle icône avec une connexion internet. L’app peut avoir son propre stockage. Les photos prises dans le navigateur peuvent rester uniquement dans celui-ci.</p></div>
+    <button class="dark" id="ok">Compris</button>`)
+  $('#ok').onclick=close
+}
+function offerInstallation(){
+  if(window.top!==window || navigator.standalone || !matchMedia('(display-mode: browser)').matches) return
+  if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !matchMedia('(pointer: coarse) and (max-width: 740px)').matches) return
+  const card=$('#install')
+  card.hidden=false
+  function dismiss(event){
+    if(event.type==='click' && !event.target.closest('button,input')) return
+    card.hidden=true
+    document.removeEventListener('click',dismiss,true)
+    window.removeEventListener('appinstalled',dismiss)
+  }
+  $('#install-guide').onclick=installationGuide
+  document.addEventListener('click',dismiss,true)
+  window.addEventListener('appinstalled',dismiss)
+}
 function settings(brief=false){
   sheet(brief?'Durée par défaut':'Réglages',`<label>Conservation des photos hors album<select id="default">${durationOptions(duration)}</select></label>
   <p>La durée commence à l’ajout. Lumos supprime les photos expirées pendant l’utilisation ou à la prochaine ouverture.</p>
@@ -182,10 +213,10 @@ function settings(brief=false){
   <p>Exporte les originaux importants. Les copies exportées et les photos de ta galerie restent intactes.</p>
   <h3>Mesure d’audience</h3>
   <p>En ligne, GoatCounter compte les chargements de Lumos. Il reçoit ton adresse IP et les informations techniques du navigateur lors de la connexion. Tes photos, tes saisies et tes actions dans l’application ne lui sont pas envoyées.</p>
-  <h3>Sur iPhone</h3>
-  <p>Dans Safari, ouvre Partager puis Sur l’écran d’accueil. Installe Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
+  <button class="pill" id="install-info" aria-haspopup="dialog">Ajouter à l’écran d’accueil</button>
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
   if(!brief){
+    $('#install-info').onclick=installationGuide
     const about=document.createElement('button')
     about.id='about'
     about.className='pill'
@@ -474,10 +505,11 @@ function measurePageView(){
 window.onunhandledrejection=e=>failure(e.reason)
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>toast('Installation hors connexion impossible.'))
 try{
-  await db.openDB()
+  const firstVisit=await db.openDB()
   duration=await db.read('preferences','days')||3
   await refresh()
   bind()
+  if(firstVisit) offerInstallation()
 }catch{
   $('main').innerHTML='<h2>Stockage local indisponible</h2><p>Autorise les données du site puis recharge Lumos. Aucune photo ne peut être enregistrée pour le moment.</p>'
 }
