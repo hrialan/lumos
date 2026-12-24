@@ -180,6 +180,8 @@ function settings(brief=false){
   <p>${privacyText}</p>
   <p>Effacer les données du site, quitter la navigation privée ou manquer d’espace peut entraîner leur perte.</p>
   <p>Exporte les originaux importants. Les copies exportées et les photos de ta galerie restent intactes.</p>
+  <h3>Mesure d’audience</h3>
+  <p>En ligne, GoatCounter compte les chargements de Lumos. Il reçoit ton adresse IP et les informations techniques du navigateur lors de la connexion. Tes photos, tes saisies et tes actions dans l’application ne lui sont pas envoyées.</p>
   <h3>Sur iPhone</h3>
   <p>Dans Safari, ouvre Partager puis Sur l’écran d’accueil. Installe Lumos avant la première capture, car l’app peut avoir son propre stockage.</p>
   <small id="offline"></small>`}<button class="dark" id="ok">Terminé</button>`)
@@ -449,6 +451,26 @@ function bind(){
     else resume()
   }
 }
+// Le compteur est facultatif. Aucun accès réseau en développement ou hors ligne.
+function measurePageView(){
+  if(location.origin!=='https://hrialan.github.io' || !navigator.onLine || window.top!==window) return
+  const script=document.createElement('script')
+  script.async=true
+  script.src='https://gc.zgo.at/count.v5.js'
+  script.crossOrigin='anonymous'
+  script.integrity='sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ'
+  script.dataset.goatcounter='https://hrialan-lumos.goatcounter.com/count'
+  script.dataset.goatcounterSettings=JSON.stringify({no_onload:true,no_events:true})
+  script.onload=()=>{
+    const counter=window.goatcounter
+    if(!counter?.count) return
+    // Liste explicite des champs. Exclut notamment URL, provenance et taille d’écran.
+    const bot=counter.get_data().b
+    counter.get_data=()=>({p:'/lumos/',t:'Lumos',b:bot})
+    counter.count()
+  }
+  document.head.append(script)
+}
 window.onunhandledrejection=e=>failure(e.reason)
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>toast('Installation hors connexion impossible.'))
 try{
@@ -459,3 +481,11 @@ try{
 }catch{
   $('main').innerHTML='<h2>Stockage local indisponible</h2><p>Autorise les données du site puis recharge Lumos. Aucune photo ne peut être enregistrée pour le moment.</p>'
 }
+
+if(document.hidden){
+  document.addEventListener('visibilitychange',function visible(){
+    if(document.hidden) return
+    document.removeEventListener('visibilitychange',visible)
+    measurePageView()
+  })
+}else measurePageView()

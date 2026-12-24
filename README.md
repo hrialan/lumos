@@ -21,7 +21,15 @@ La vue principale privilégie le déclenchement. La recherche et les albums rest
 
 ## Confidentialité et limites
 
-Les fichiers, vignettes, notes, albums et préférences résident dans IndexedDB sur cet appareil. Le service worker met en cache uniquement les fichiers statiques. Le chargement et la mise à jour du site impliquent des requêtes HTTP vers l’hébergeur, qui reçoit les informations réseau habituelles. Lumos n’envoie ni photos ni saisies et n’intègre aucune télémétrie.
+Les fichiers, vignettes, notes, albums et préférences résident dans IndexedDB sur cet appareil. Le service worker met en cache uniquement les fichiers statiques. Le chargement et la mise à jour du site impliquent des requêtes HTTP vers l’hébergeur, qui reçoit les informations réseau habituelles. Lumos n’envoie ni photos ni saisies.
+
+### Mesure d’audience
+
+Sur GitHub Pages, [GoatCounter](https://hrialan-lumos.goatcounter.com/) compte un chargement visible par document en ligne. Les changements d’onglet dans Lumos, recherches, captures et imports ne déclenchent aucun événement. Hors ligne et sur localhost, Lumos ne charge pas le compteur. Aucun rattrapage des visites hors ligne.
+
+Le script [count.v5.js](https://gc.zgo.at/count.v5.js) est chargé de façon asynchrone avec vérification d’intégrité. Le compteur reçoit un chemin fixe `/lumos/`, le titre `Lumos`, un indicateur de robot et une valeur aléatoire anti-cache. Le navigateur communique également des informations techniques comme son adresse IP et son agent utilisateur lors des requêtes. Les paramètres d’URL, le site référent et la taille d’écran sont exclus. Un bloqueur de contenu peut empêcher le comptage sans affecter l’application.
+
+### Stockage local
 
 - La suppression retire de la base la fiche, sa vignette et les octets de l’original, dans une transaction. Contrôle au démarrage, au retour au premier plan et par minuterie pendant l’utilisation. Si le navigateur est fermé ou suspendu, le nettoyage attend la reprise. L’horloge de l’appareil fait foi. Aucun effacement physique sécurisé du support n’est garanti.
 - Choisissez la durée de l’album à sa création, par exemple 30 jours pour une location. Dans l’album, touchez la date sous les boutons de capture pour modifier cette durée. L’échéance est calculée depuis la création de l’album et s’applique aux photos actuelles et futures. Un déplacement dans un album respecte aussi le plafond de 30 jours depuis l’ajout initial de la photo. En retirant une photo, choisissez une durée individuelle depuis cet ajout. Les anciens albums gardent les dates individuelles tant qu’aucune durée commune n’est enregistrée. Supprimer manuellement un album supprime aussi son contenu après confirmation.
@@ -61,3 +69,13 @@ Sur un iPhone réel, compléter par un essai d’installation, d’autorisation 
 3. Après réussite, ouvrir l’URL indiquée par le job de déploiement. Pour ce dépôt, l’adresse attendue sans domaine personnalisé est https://hrialan.github.io/lumos/. Fermer les anciennes fenêtres de Lumos puis rouvrir pour activer une nouvelle version déjà chargée.
 
 Toutes les références sont relatives pour fonctionner dans un sous-répertoire. Si un fichier statique est ajouté, l’inclure dans la liste de public/sw.js pour le rendre accessible hors connexion.
+
+## Vérifier le compteur sans créer de visite
+
+Avec Playwright installé, le test suivant simule le site publié et intercepte les requêtes. Le navigateur vérifie la même empreinte d’intégrité qu’en production.
+
+```sh
+curl -fsSL https://gc.zgo.at/count.v5.js -o /tmp/lumos-count.v5.js
+python tests/analytics.py /tmp/lumos-count.v5.js
+WEBKIT=1 python tests/analytics.py /tmp/lumos-count.v5.js
+```
