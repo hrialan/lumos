@@ -1,24 +1,26 @@
 # Lumos
 
-Rappels photo temporaires, en français. Application statique installable, sans compte, sans dépendance d’exécution et sans serveur applicatif.
+**Photos éphémères** is a French-language, installable web app for temporary photos. It runs without an account, application server or runtime dependencies.
 
-## Au quotidien
+## Quick photos and albums
 
-- **Prendre une photo** demande la caméra système sur iPhone, iPad et Android, avec une préférence pour l’objectif arrière. Le navigateur décide de l’interface et peut proposer un sélecteur. Confirmez le cliché et attendez « Photo enregistrée ». Selon le téléphone et l’application photo, une copie peut rester dans la galerie. Lumos supprime uniquement sa copie locale. Sur ordinateur, le viseur web reste disponible.
-- **Importer** accepte plusieurs images décodables par le navigateur. Les photos de la galerie restent intactes.
-- **Préciser** après la prise, ou ouvrir une vignette plus tard, permet de renseigner un objet, son emplacement, une note et un album. Validez avec **Enregistrer**. Touchez la photo pour l’agrandir.
-- **Rechercher** combine les mots, sans tenir compte des accents ni des majuscules. Dans Rappels, la recherche porte sur les champs saisis, le nom du fichier, la date affichée et le nom de l’album. Dans Albums, elle porte sur les noms d’albums. Aucune analyse visuelle automatique.
-- **Albums → Créer un album** avant une série de photos. Tant que l’album est ouvert, les captures et imports y sont ajoutés. La flèche de téléchargement dans l’album exporte un ZIP. La flèche dans une fiche exporte un seul original.
-- **Conserver 3 jours** change la durée des prochains ajouts hors album. Hors album, la fiche permet de changer celle d’une seule photo. Au choix, 1, 3, 6 ou 12 heures ou de 1 à 30 jours de 24 heures à partir de l’ajout. Modifier la fiche ne redémarre jamais le délai.
+The header keeps **Aide** and **Réglages** available in both tabs. **Stockage local uniquement** below the grid opens the privacy information directly. The same information is available under **Réglages → Stockage et confidentialité**.
 
-La vue principale privilégie le déclenchement. La recherche et les albums restent accessibles sans imposer de classement préalable. **Sur cet appareil → À quoi sert Lumos ?** ou le bouton **?** près de « Aucun rappel » présente des exemples et les limites du stockage local. Les rappels sont visuels, sans notifications.
+**Photos → Prendre une photo** saves a quick reference such as a parking spot. On iPhone, iPad and Android the browser requests the system camera, preferring the rear lens. It may show a picker instead. Confirm the shot and wait for **Photo enregistrée**. The system may keep a separate gallery copy. Desktop uses the web viewfinder.
+
+**Albums → Créer un album → Prise en série** keeps the viewfinder open for a walkthrough. For example, create an album named “État des lieux”, choose its lifetime, then tap the shutter for each room. Each shot is saved separately to IndexedDB. The counter and thumbnail confirm successful saves in this session. A failed shot can be retried. **Terminé** stops the camera and returns to the album. Backgrounding the app also closes the viewfinder. If the browser denies camera access, **Ouvrir le sélecteur** lets you add one photo at a time.
+
+- **Importer** accepts multiple browser-decodable images and adds them to the open album or the quick photo grid. Gallery originals are untouched. Use the download arrow to export an album as a ZIP or a single original from its detail view.
+- **Préciser** or a thumbnail opens a photo's title, location, note and album. Tap the image to enlarge it. Choose **Enregistrer** to save changes. Assigning an album moves the photo out of the quick photo grid.
+- **Rechercher** in **Photos** also finds album photos by title, location, note, filename, displayed date or album name. In **Albums** it matches album names. Inside an album it searches only its photos. All words must match, ignoring accents and case. There is no visual analysis.
+- **Conserver 3 jours** changes the default for new quick photos. Individual photos outside albums can also have their own lifetime of 1, 3, 6 or 12 hours or 1–30 days of 24 hours. Editing never resets the clock. Photos expire without notifications. Open **Aide** for examples and local storage limitations.
 
 ## Installation sur iPhone
 
-Lors de la création de la base locale sur mobile, une invitation non bloquante propose l’installation. Elle disparaît au premier geste et ne revient pas au rechargement. Effacer les données du site ou ouvrir un nouveau navigateur peut la faire réapparaître. Le guide reste accessible dans **Sur cet appareil → Ajouter à l’écran d’accueil**.
+Lors de la création de la base locale sur mobile, une invitation non bloquante propose l’installation. Elle disparaît au premier geste et ne revient pas au rechargement. Effacer les données du site ou ouvrir un nouveau navigateur peut la faire réapparaître. Le guide reste accessible dans **Réglages → Installer Lumos**.
 
 1. Ouvrir le site HTTPS dans Safari. Choisir **Partager → Sur l’écran d’accueil**, puis ouvrir Lumos depuis l’icône.
-2. Effectuer le premier chargement de cette installation en ligne. Vérifier la mention de disponibilité hors connexion dans **Sur cet appareil** avant de partir.
+2. Effectuer le premier chargement de cette installation en ligne. Vérifier la mention de disponibilité hors connexion dans **Réglages** avant de partir.
 3. Utiliser de préférence toujours la même installation. Safari et l’application installée peuvent avoir des espaces de stockage distincts.
 
 ## Confidentialité et limites
@@ -31,8 +33,8 @@ Sur GitHub Pages, [GoatCounter](https://hrialan-lumos.goatcounter.com/) compte u
 
 | Événement | Déclenchement |
 | --- | --- |
-| `camera_open` | Clic sur « Prendre une photo », même en cas d’annulation |
-| `photo_saved` | Enregistrement réussi depuis le parcours de capture |
+| `camera_open` | Tap on “Prendre une photo” or “Prise en série”, including cancellations |
+| `photo_saved` | Once per successfully saved camera shot, including each shot in a series |
 | `photo_import` | Import réussi d’au moins une image, une fois par lot |
 | `album_created` | Création enregistrée |
 | `photo_deleted` | Suppression individuelle confirmée, hors expiration et suppression d’album |
@@ -48,9 +50,9 @@ Le script [count.v5.js](https://gc.zgo.at/count.v5.js) est chargé de façon asy
 
 - La suppression retire de la base la fiche, sa vignette et les octets de l’original, dans une transaction. Contrôle au démarrage, au retour au premier plan et par minuterie pendant l’utilisation. Si le navigateur est fermé ou suspendu, le nettoyage attend la reprise. L’horloge de l’appareil fait foi. Aucun effacement physique sécurisé du support n’est garanti.
 - Choisissez la durée de l’album à sa création, par exemple 30 jours pour une location. Dans l’album, touchez la date sous les boutons de capture pour modifier cette durée. L’échéance est calculée depuis la création de l’album et s’applique aux photos actuelles et futures. Un déplacement dans un album respecte aussi le plafond de 30 jours depuis l’ajout initial de la photo. En retirant une photo, choisissez une durée individuelle depuis cet ajout. Les anciens albums gardent les dates individuelles tant qu’aucune durée commune n’est enregistrée. Supprimer manuellement un album supprime aussi son contenu après confirmation.
-- Les quotas dépendent du navigateur et de l’espace libre. Navigation privée, effacement des données, désinstallation ou éviction par le système peuvent faire perdre les rappels et le cache hors connexion. Aucun mécanisme de restauration. Exporter à temps les éléments importants.
+- Les quotas dépendent du navigateur et de l’espace libre. Navigation privée, effacement des données, désinstallation ou éviction par le système peuvent faire perdre les photos et le cache hors connexion. Aucun mécanisme de restauration. Exporter à temps les éléments importants.
 - Le stockage local ne constitue pas un coffre chiffré. Toute personne ayant accès à la session peut ouvrir Lumos. Les sites de la même origine partagent l’accès à IndexedDB. Sur GitHub Pages, plusieurs projets du même compte peuvent avoir la même origine. Préférer une origine dédiée si d’autres projets hébergent du code non fiable.
-- Les originaux importés sont les fichiers fournis par le sélecteur, éventuelles métadonnées comprises. Sur mobile, Lumos conserve le fichier renvoyé par le système. Sur ordinateur, le viseur web produit un JPEG issu du flux vidéo. Les exports restent en dehors de Lumos après expiration. Le ZIP sans compression préfixe chaque nom par un numéro pour éviter les doublons. Pour un gros album, la mémoire disponible et la limite ZIP classique de 4 Gio peuvent imposer des exports individuels.
+- System captures and imports retain the file supplied by the picker, including any metadata. The web viewfinder, including **Prise en série** on mobile, saves JPEG frames at the video stream's resolution. This can be lower than the system camera's photo resolution. Exports survive expiration. Uncompressed ZIP entries have numbered prefixes to avoid duplicate names. Memory limits and the classic ZIP limit of 4 GiB may require individual exports.
 
 ## Développement
 
@@ -77,7 +79,7 @@ WEBKIT=1 python tests/updates.py
 
 Le script lance son propre serveur sur le port local disponible et utilise un profil temporaire. Il contrôle le rendu sans débordement à 320, 390, 768 et 1280 px, le rechargement hors ligne, la capture simulée, la durée, la fiche, la recherche, les albums, les imports multiples, les exports à l’octet près, la suppression et les expirations pendant l’utilisation puis au rechargement. Captures de contrôle dans /tmp/lumos-*.png. Le test mobile simule la réponse du sélecteur système avec une image fictive. Le test du viseur web sur ordinateur utilise un flux synthétique. Le test updates.py simule deux publications successives pendant une prise de vue et une saisie, puis contrôle le fonctionnement hors ligne.
 
-Sur un iPhone et un téléphone Android réels, compléter par un essai d’installation, d’autorisation ou de refus de la caméra, de rotation, de reprise après verrouillage, d’import depuis Photos et d’ouverture du ZIP dans Fichiers. Utiliser une feuille de test fictive.
+The album test uses a synthetic camera stream and simulates a failed write and denied camera access. On real iPhone and Android devices, use a test sheet to check installation, camera permissions, rotation, image detail, backgrounding and resuming after locking, gallery imports and opening the ZIP in the file manager.
 
 ## Déploiement GitHub Pages
 
@@ -87,7 +89,7 @@ Sur un iPhone et un téléphone Android réels, compléter par un essai d’inst
 
 Lumos recherche les mises à jour à l’ouverture, au retour au premier plan, à la reconnexion et toutes les 15 minutes en utilisation. Une fois les ressources téléchargées, la nouvelle version prend le relais et la page se recharge après deux secondes d’inactivité. Une capture, une fiche ouverte, un import, un export, une recherche ou un album ouvert reportent le rechargement. Les photos dans IndexedDB sont indépendantes du cache de l’interface.
 
-Dans **Sur cet appareil**, la version affichée est celle du document ouvert. **Forcer la mise à jour** demande une nouvelle copie du service worker et de toutes les ressources avec un identifiant unique. La page se recharge après activation, même si le numéro de version est identique. Une connexion est nécessaire. Si le téléchargement échoue, l’ancienne version reste utilisable et les rappels locaux sont conservés.
+Dans **Réglages**, la version affichée est celle du document ouvert. **Forcer la mise à jour** demande une nouvelle copie du service worker et de toutes les ressources avec un identifiant unique. La page se recharge après activation, même si le numéro de version est identique. Une connexion est nécessaire. Si le téléchargement échoue, l’ancienne version reste utilisable et les photos locales sont conservées.
 
 Le premier passage depuis une version antérieure à ce mécanisme peut nécessiter de rouvrir Lumos en ligne. Ne pas effacer les données du site pour forcer une mise à jour.
 
