@@ -81,5 +81,5 @@ the site data, which deletes the photos.
 - iOS gives one photo per camera opening. If it discards the page meanwhile, that
   photo must be taken again.
 - An export is prepared in memory, so a very large album can fail. No partial file
-  is produced.
+  is produced. A ZIP of about 100 photos worked on an iPhone (December 2026).
 - Deadlines rely on the device clock.
