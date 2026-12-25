@@ -54,14 +54,29 @@
       calc(1.5rem + env(safe-area-inset-bottom));
   }
 
+  /* Photos go from edge to edge, below the status bar. */
+  :global(.screen.bleed) {
+    gap: 0;
+    padding: env(safe-area-inset-top) 0 0;
+  }
+
+  :global(.screen.with-bar:has(> .first)) {
+    padding-bottom: calc(var(--bar-height) + var(--bar-bottom) + 0.5rem);
+  }
+
   :global(.screen.with-bar) {
     padding-bottom: calc(var(--bar-height) + var(--bar-bottom) + 1.25rem);
   }
 
   /* An empty state fills the free height, to be centred in it. */
-  :global(.screen:has(> .empty)) {
+  :global(.screen:has(> :is(.empty, .first))) {
     display: flex;
     flex-direction: column;
+  }
+
+  /* The space kept above the bar would shift the centre. */
+  :global(.screen.bleed > .empty) {
+    padding-top: 3.25rem;
   }
 
   /* Settings and help: the title follows its narrow column. */
@@ -88,14 +103,9 @@
     color: var(--paper);
   }
 
-  /* Above the note and the tools of the photo screen, which is always dark. */
+  /* Over the header of the photo screen: nothing covers the photo. */
   .toast.photo {
-    top: calc(4.5rem + env(safe-area-inset-top));
+    top: calc(0.5rem + env(safe-area-inset-top));
     bottom: auto;
-  }
-
-  .toast.photo p {
-    background: #f5f5f7;
-    color: #1c1c1e;
   }
 </style>

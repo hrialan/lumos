@@ -160,8 +160,21 @@ test("moving a photo changes what decides its deadline", async () => {
 
 test("a quick photo duration counts from its addition", async () => {
   await save(photo("a", { addedAt: now - 2 * DAY }));
-  await store.setQuickDuration(db, "a", 7 * DAY);
+  await store.setQuickDuration(db, "a", 7 * DAY, now);
   expect((await db.get("photos", "a"))?.expiresAt).toBe(now + 5 * DAY);
+});
+
+test("an elapsed duration is refused and changes nothing", async () => {
+  await save(photo("a", { addedAt: now - 2 * DAY, expiresAt: now + DAY }));
+  const before = await db.get("photos", "a");
+  for (const duration of [DAY, 2 * DAY]) {
+    await expect(
+      store.setQuickDuration(db, "a", duration, now),
+    ).rejects.toThrow("elapsed");
+  }
+  expect(await db.get("photos", "a")).toEqual(before);
+  const { bytes } = await store.readOriginal(db, "a", now);
+  expect(new TextDecoder().decode(bytes)).toBe("a");
 });
 
 test("notes and settings survive reopening", async () => {

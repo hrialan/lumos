@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" rx="22.5" fill="#d1430c"/>
-  <circle cx="50" cy="50" r="28" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="7"/>
-  <path d="M50 22a28 28 0 1 1-28 28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="50" cy="50" r="12" fill="#fff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><clipPath id="r"><rect width="1024" height="1024" rx="232"/></clipPath><g clip-path="url(#r)"><clipPath id="k1"><path d="M0 0H488a24 24 0 0 1 24 24V232a24 24 0 0 0 24 24H744a24 24 0 0 1 24 24V488a24 24 0 0 0 24 24H1024V1024H0z"/><rect x="551" y="39" width="178" height="178" rx="30"/><rect x="807" y="295" width="178" height="178" rx="30"/><rect x="848" y="80" width="96" height="96" rx="17"/></clipPath><rect width="1024" height="1024" fill="#ffffff"/><g clip-path="url(#k1)"><rect width="1024" height="1024" fill="#86bfe6"/><circle cx="286" cy="330" r="112" fill="#fff4d6"/><path d="M-60 960 500 492q28-22 56 0L1110 960z" fill="#FFFFFF"/><path d="M528 476q16 2 28 16L1110 960H700L610 780l-62-66 26-104z" fill="#C3D3E3"/><path d="M0 784c200-60 330 20 520 66s330 44 504-20v194H0z" fill="#25364C"/></g></g></svg>

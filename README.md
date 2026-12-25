@@ -31,7 +31,10 @@ src/
   screens/     one component per screen
   components/  shared parts. Icon and Illustration hold the drawings
   lib/
-    retention.ts       durations and deadlines (pure)
+    retention.ts       durations, deadlines and their order (pure)
+    wall.ts            size of a photo by its rank on the wall (pure)
+    format.ts          dates and remaining time in French (pure)
+    erase.ts           a picture breaks into squares and disappears
     search.ts          text matching (pure)
     db.ts              the only access to IndexedDB
     library.svelte.ts  reactive state: screens call it, it calls db.ts
@@ -61,6 +64,18 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
   foreground and every 30 seconds while visible.
 - Opening the database of Lumos 1 erases it.
 
+## Order of the photos
+
+- Quick photos and albums: the next to expire first. The first photo is the
+  largest, the next two are larger than the others (`tileSize`).
+- "Dernière photo" opens the most recent quick photo when it is not among those
+  three.
+- Photos of an album: in the order they were taken. Search: most recent first.
+- The time left is rounded down, so Lumos never promises more than what remains.
+  Blue marks less than 24 hours for a quick photo, less than 3 days for an album.
+
+The first photo shows its original over its thumbnail, the others their thumbnail.
+
 ## Introduction
 
 `#/intro/<step>` shows the concept, privacy and installation in a mobile browser,
@@ -73,6 +88,12 @@ the introduction completed, unless they set `introSeen: false` (`helpers.ts`).
 
 `public/logo.svg` is the source. The PNG icons are exports of it at 180, 192 and
 512 px without the rounded corners (`rx`), because each system applies its own mask.
+They are opaque: iOS shows transparent pixels in black. In `icon-maskable-512.png`,
+the drawing is smaller, to stay whole in the circle that Android may cut out (80% of
+the width). `Mark.svelte` is a one-colour version for small sizes.
+
+A phone can keep the previous icon after an update. Removing Lumos from the home
+screen to refresh it can delete its photos: export them first.
 
 ## Releasing a version
 
@@ -95,6 +116,10 @@ the site data, which deletes the photos.
 - The system can erase the data if space runs low. Lumos asks the browser for
   persistent storage but does not show the answer, since the user cannot act on it.
   Help states the risk and recommends exporting what matters.
+- In a browser on iOS, 7 days of use without opening Lumos can also erase the data.
+  The installed app is exempt. Help and the installation step say so.
+- Nothing is sent outside the app before a deadline: reminders only show in Lumos.
+- The erasure on screen is visual. The photo is deleted from storage before it plays.
 - iOS gives one photo per camera opening. If it discards the page meanwhile, that
   photo must be taken again.
 - An export is prepared in memory, so a very large album can fail. No partial file

@@ -48,21 +48,38 @@ export const test = base.extend<{ introSeen: boolean }>({
 
 type Files = Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0];
 
+/** The photos of the list on screen. */
 export const thumbnails = (page: Page) =>
-  page.getByRole("link", { name: /^Photo du/ });
+  page.getByRole("listitem").getByRole("link", { name: /photo du/i });
+
+/** The empty Photos screen. */
+export const firstScreen = (page: Page) =>
+  page.getByRole("heading", { name: "Des photos qui s’effacent", level: 2 });
+
+/** Closes the confirmation shown after a quick photo. */
+export async function confirmPhoto(page: Page) {
+  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+}
 
 /** Taps the camera button and accepts a photo in the system camera. */
-export async function takePhoto(
-  page: Page,
-  label = "Prendre une photo",
-  file: Files = png,
-) {
+export async function takePhoto(page: Page, file: Files = png) {
   const chooser = page.waitForEvent("filechooser");
-  await page.getByLabel(label).click();
+  await page.getByLabel(/(Prendre|Encore) une photo/).click();
   await (await chooser).setFiles(file as never);
 }
 
+/** Takes a photo from the Photos screen, and closes its confirmation. */
+export async function takeQuickPhoto(page: Page, file: Files = png) {
+  await takePhoto(page, file);
+  await confirmPhoto(page);
+}
+
 export async function importPhotos(page: Page, files: Files) {
+  // Behind the "+" button on Photos, directly in the bar of an album.
+  if (!/#\/album\//.test(page.url())) {
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  }
   const chooser = page.waitForEvent("filechooser");
   await page.getByLabel("Importer des photos").click();
   await (await chooser).setFiles(files as never);
@@ -86,7 +103,10 @@ export const openAlbumSheet = (page: Page) =>
 
 export async function setNote(page: Page, current: string, note: string) {
   await page.getByRole("button", { name: current, exact: true }).click();
-  await page.getByRole("textbox", { name: "Note" }).fill(note);
+  await page
+    .getByRole("dialog")
+    .getByRole("textbox", { name: "Note" })
+    .fill(note);
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 }
@@ -114,3 +134,11 @@ export function countStored(page: Page) {
       }),
   );
 }
+
+/** From now on, every change fails as if the disk were full. */
+export const failWrites = (page: Page) =>
+  page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });

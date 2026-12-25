@@ -2,21 +2,27 @@
   // Opens the system camera, or the image picker when `source` is "import".
   // The label wraps a real file input, the form verified on iPhone.
   import { library } from "../lib/library.svelte.ts";
-  import Icon from "./Icon.svelte";
+  import Icon, { type IconName } from "./Icon.svelte";
 
   let {
     source,
     albumId = null,
     label,
-    prominent = false,
+    look = "round",
+    icon = source,
     onadded,
+    onfinish,
   }: {
     source: "camera" | "import";
     albumId?: string | null;
     label: string;
-    /** Shows the label next to the icon. */
-    prominent?: boolean;
-    onadded?: () => void;
+    /** "wide" and "row" show the label, "row" inside a sheet. */
+    look?: "round" | "wide" | "row";
+    icon?: IconName;
+    /** Receives the ids of the saved photos, at least one. */
+    onadded?: (ids: string[]) => void;
+    /** The input has reported a choice, now handled, or a cancellation. */
+    onfinish?: () => void;
   } = $props();
 
   let saving = $state(false);
@@ -26,16 +32,24 @@
   async function add(event: Event & { currentTarget: HTMLInputElement }) {
     const input = event.currentTarget;
     const files = [...(input.files ?? [])];
-    if (!files.length) return;
+    if (!files.length) return onfinish?.();
     saving = true;
-    const added = await library.add(files, destination);
+    // A photo just taken shows by itself, imported ones are counted.
+    const added = await library.add(files, destination, source === "import");
     saving = false;
     input.value = ""; // the same file can be chosen again
-    if (added) onadded?.();
+    if (added.length) onadded?.(added);
+    onfinish?.();
   }
 </script>
 
-<label class={["floating", { primary: source === "camera", prominent }]}>
+<label
+  class={[
+    look === "row" ? "button" : "floating",
+    look,
+    { primary: source === "camera" },
+  ]}
+>
   <input
     type="file"
     accept="image/*"
@@ -44,9 +58,10 @@
     disabled={saving || library.status !== "ready"}
     onclick={() => (destination = albumId)}
     onchange={add}
+    oncancel={onfinish}
   />
-  <Icon name={source === "camera" ? "camera" : "import"} />
-  <span class={{ "visually-hidden": !prominent }}>
+  <Icon name={icon} />
+  <span class={{ "visually-hidden": look === "round" }}>
     {saving ? "Enregistrement…" : label}
   </span>
 </label>
@@ -67,20 +82,20 @@
   }
 
   .primary {
-    --icon-size: 2rem;
-    min-width: 4.25rem;
-    min-height: 4.25rem;
+    --icon-size: min(1.75rem, 9vw);
+    min-width: min(4rem, 20vw);
+    min-height: min(4rem, 20vw);
   }
 
-  .prominent {
-    --icon-size: 1.75rem;
+  .wide {
+    flex: 0 1 26rem;
     gap: 0.625rem;
-    min-height: 4rem;
     padding: 0 clamp(0.75rem, 4vw, 1.5rem);
+    font-size: min(1rem, 4.6vw); /* enlarged text still fits on one line */
   }
 
   label:has(:focus-visible) {
-    outline: 3px solid var(--accent-text);
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
   }
 

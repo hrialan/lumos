@@ -6,7 +6,7 @@ import {
   importPhotos,
   jpeg,
   png,
-  takePhoto,
+  takeQuickPhoto,
   test,
   thumbnails,
 } from "./helpers.ts";
@@ -52,7 +52,7 @@ const sendButton = (page: Page) =>
 test("shares the original of one photo", async ({ page }) => {
   await stubShare(page, "shared");
   await page.goto("./");
-  await takePhoto(page, "Prendre une photo", jpeg);
+  await takeQuickPhoto(page, jpeg);
   await thumbnails(page).click();
   await sendButton(page).click();
   await expect.poll(() => shared(page)).toHaveLength(1);
@@ -71,7 +71,7 @@ test("shares an album as a ZIP or as images", async ({ page }) => {
     { name: "Rue Oberkampf.zip", type: "application/zip" },
   ]);
   await openExport(page);
-  await page.getByRole("radio", { name: "Des images séparées" }).check();
+  await page.getByRole("radio", { name: "Des photos séparées" }).check();
   await sendButton(page).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const files = await shared(page);

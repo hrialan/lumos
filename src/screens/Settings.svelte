@@ -1,21 +1,11 @@
 <script lang="ts">
+  import DurationSwitch from "../components/DurationSwitch.svelte";
   import Group from "../components/Group.svelte";
   import Icon, { type IconName } from "../components/Icon.svelte";
   import PrivacyNote from "../components/PrivacyNote.svelte";
   import ScreenHeader from "../components/ScreenHeader.svelte";
   import { library } from "../lib/library.svelte.ts";
   import { introSteps } from "../lib/platform.ts";
-  import { QUICK_DURATIONS } from "../lib/retention.ts";
-
-  // bind:group needs a property to read and write.
-  const choice = {
-    get duration() {
-      return library.quickDuration;
-    },
-    set duration(duration) {
-      void library.setQuickDuration(duration);
-    },
-  };
 </script>
 
 {#snippet row(icon: IconName, label: string, href: string)}
@@ -32,28 +22,17 @@
     back={{ href: "#/", label: "Retour aux photos" }}
   />
   <div class="groups">
-    <Group title="Confidentialité"><PrivacyNote detailed /></Group>
+    <Group title="Confidentialité"><PrivacyNote look="block" /></Group>
     <Group
       title="Durée des photos rapides"
-      note="Pour les prochaines photos. Celles déjà prises gardent leur date."
+      note="Pour les prochaines photos. Celles que tu as déjà gardent leur date d’effacement."
     >
-      <div
-        class="durations"
-        role="radiogroup"
-        aria-label="Durée des photos rapides"
-      >
-        {#each QUICK_DURATIONS as { label, ms } (ms)}
-          <label>
-            <input
-              type="radio"
-              name="duration"
-              aria-label={label}
-              value={ms}
-              bind:group={choice.duration}
-            />
-            {label.replace("heure", "h")}
-          </label>
-        {/each}
+      <div class="durations">
+        <DurationSwitch
+          label="Durée des photos rapides"
+          value={library.quickDuration}
+          onselect={(duration) => library.setQuickDuration(duration)}
+        />
       </div>
     </Group>
     <Group title="Aide">
@@ -78,50 +57,8 @@
   }
 
   .durations {
-    --selected: #fff;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    --switch: var(--paper);
     margin: 0.75rem;
-    padding: 3px;
-    border-radius: 0.875rem;
-    background: var(--fill);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .durations {
-      --selected: #48484a;
-    }
-  }
-
-  .durations label {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    border-radius: 0.7rem;
-    font-size: clamp(0.8125rem, 3.8vw, 0.9375rem);
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .durations input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
-  }
-
-  .durations label:has(:checked) {
-    background: var(--selected);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 16%);
-    font-weight: 600;
-  }
-
-  .durations label:has(:focus-visible) {
-    outline: 3px solid var(--accent-text);
   }
 
   a {
@@ -158,7 +95,7 @@
     width: 2.125rem;
     height: 2.125rem;
     border-radius: 0.6rem;
-    background: var(--fill);
+    background: var(--paper);
   }
 
   p {

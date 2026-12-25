@@ -201,16 +201,21 @@ export function setNote(db: Database, id: string, note: string): Promise<void> {
   });
 }
 
-/** Changes the duration of a quick photo, counted from its addition. */
+/**
+ * Changes the duration of a quick photo, counted from its addition. Rejects a
+ * duration already elapsed at `now`: it would delete the photo at once.
+ */
 export function setQuickDuration(
   db: Database,
   id: string,
   duration: number,
+  now: number,
 ): Promise<void> {
   return write(db, ["photos"], async (tx) => {
     const photo = await requirePhoto(tx, id);
     if (photo.albumId) throw new Error("An album photo follows its album");
     const expiresAt = photo.addedAt + duration;
+    if (isExpired(expiresAt, now)) throw new Error("Duration already elapsed");
     await tx.objectStore("photos").put({ ...photo, expiresAt });
   });
 }

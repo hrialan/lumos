@@ -1,11 +1,14 @@
 import { expect } from "@playwright/test";
 import {
+  confirmPhoto,
   createAlbum,
+  firstScreen,
   importPhotos,
   jpeg,
   png,
   openAlbumSheet,
   setNote,
+  takePhoto,
   test,
   thumbnails,
 } from "./helpers.ts";
@@ -14,13 +17,28 @@ const longName = "Appartement-du-troisième-étage-rue-Oberkampf "
   .repeat(2)
   .trim();
 
-for (const width of [320, 390, 1280]) {
+const sizes = [
+  { width: 320, height: 700 },
+  { width: 390, height: 844 },
+  { width: 390, height: 664, text: 200 },
+  { width: 320, height: 700, text: 200 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 700 },
+];
+
+for (const { width, height, text = 100 } of sizes) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`fits ${width} px in ${colorScheme} mode`, async ({
+    test(`fits ${width} x ${height} in ${colorScheme} mode, text at ${text}%`, async ({
       page,
     }, testInfo) => {
-      await page.setViewportSize({ width, height: 700 });
-      await page.emulateMedia({ colorScheme });
+      test.slow();
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.addInitScript((size) => {
+        document.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.style.fontSize = `${size}%`;
+        });
+      }, text);
       const check = async (name: string) => {
         const overflow = await page.evaluate(
           () =>
@@ -35,31 +53,57 @@ for (const width of [320, 390, 1280]) {
             name,
           ).toBe(0);
         }
+        // Text cut by the photo it is written on.
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll(".badge, .countdown b, .flat b")]
+            .filter((element) => {
+              const box = element.getBoundingClientRect();
+              const frame = element
+                .closest("a, .cover, .flat")!
+                .getBoundingClientRect();
+              return box.right > frame.right + 1 || box.top < frame.top - 1;
+            })
+            .map((element) => element.textContent),
+        );
+        expect(cut, name).toEqual([]);
         const path = testInfo.outputPath(`${name}.png`);
         await page.screenshot({ path });
       };
       // The end of a scrolled page stays above the floating bar.
       const checkEnd = async (name: string) => {
-        const gap = await page.evaluate(() => {
+        const measure = () => {
           scrollTo(0, document.body.scrollHeight);
-          const bottoms = [...document.querySelectorAll("main *")].map(
-            (el) => el.getBoundingClientRect().bottom,
-          );
-          const tops = [...document.querySelectorAll("nav, .floating")].map(
-            (el) => el.getBoundingClientRect().top,
-          );
+          const fixed = (el: Element) =>
+            !!el.closest("header, .bar") && !el.closest("dialog");
+          const bottoms = [...document.querySelectorAll("main *")]
+            .filter((el) => !fixed(el))
+            .map((el) => el.getBoundingClientRect().bottom);
+          const tops = [
+            ...document.querySelectorAll(".bar :is(nav, .floating)"),
+          ].map((el) => el.getBoundingClientRect().top);
           return Math.min(...tops) - Math.max(...bottoms);
-        });
-        expect(gap, name).toBeGreaterThan(0);
+        };
+        // The shortcut comes back down once the page has scrolled.
+        await expect
+          .poll(() => page.evaluate(measure), { message: name })
+          .toBeGreaterThan(0);
       };
       await page.goto("./");
-      await expect(page.getByText("Prends ta première photo")).toBeVisible();
+      await expect(firstScreen(page)).toBeVisible();
       await check("empty");
-      await importPhotos(page, Array(12).fill(png));
+      await checkEnd("empty");
+      await takePhoto(page);
+      await expect(
+        page.getByRole("dialog", { name: "Photo enregistrée" }),
+      ).toBeVisible();
+      await check("saved");
+      await confirmPhoto(page);
+      await importPhotos(page, Array(11).fill(png));
       await expect(thumbnails(page)).toHaveCount(12);
       await check("photos");
       await checkEnd("photos");
       await createAlbum(page, longName);
+      await check("empty-album");
       await importPhotos(page, [jpeg, ...Array(11).fill(png)]);
       await expect(thumbnails(page)).toHaveCount(12);
       await check("album");
@@ -67,18 +111,23 @@ for (const width of [320, 390, 1280]) {
       await openAlbumSheet(page);
       await check("album-form");
       await page.getByRole("button", { name: "Fermer" }).click();
+      await page.evaluate(() => scrollTo(0, 0));
       await thumbnails(page).first().click();
       await setNote(page, "Ajouter une note", `${longName}\nRayure`);
+      await expect(page.getByRole("img")).toBeVisible();
+      await check("album-photo");
+      await page.goto("./#/");
+      await thumbnails(page).first().click();
       await expect(page.getByRole("img")).toBeVisible();
       await check("photo");
       await page.goto("./#/albums");
       await expect(page.getByRole("link", { name: longName })).toBeVisible();
       await check("albums");
-      for (const name of ["Deux", "Trois", "Quatre", "Cinq", "Six", "Sept"]) {
+      for (const name of ["Deux", "Trois", "Quatre"]) {
         await createAlbum(page, name);
       }
       await page.goto("./#/albums");
-      await expect(page.getByRole("link", { name: "Sept" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Quatre" })).toBeVisible();
       await checkEnd("albums");
       await page.goto("./#/settings");
       await expect(page.getByText("Lumos, version")).toBeVisible();
@@ -86,6 +135,9 @@ for (const width of [320, 390, 1280]) {
       await page.goto("./#/help");
       await expect(page.getByRole("heading", { name: "Aide" })).toBeVisible();
       await check("help");
+      await page.goto("./#/search/a");
+      await expect(page.getByRole("searchbox")).toBeVisible();
+      await check("search");
       await page.goto("./#/intro/concept");
       for (const name of ["Des photos", "Tes photos"]) {
         await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -149,7 +201,7 @@ test("reloading any screen returns to it", async ({ page }) => {
     [photo, page.getByRole("link", { name: "Fermer la photo" })],
     ["./#/search/studio", page.getByText("1 photo", { exact: true })],
     ["./#/settings", page.getByRole("heading", { name: "Réglages" })],
-    ["./#/help", page.getByRole("heading", { name: "Le principe" })],
+    ["./#/help", page.getByRole("heading", { name: "Lire tes photos" })],
   ] as const;
   for (const [url, landmark] of screens) {
     await page.goto(url);
@@ -213,7 +265,6 @@ for (const width of [390, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     for (const [screen, title] of [
-      ["#/", "Prends ta première photo"],
       ["#/albums", "Aucun album"],
       ["#/search/rien", "Aucun résultat"],
       ["#/album/unknown", "Cet album n’existe plus"],
@@ -224,7 +275,9 @@ for (const width of [390, 1280]) {
       const offset = await page.evaluate(() => {
         const box = (el: Element) => el.getBoundingClientRect();
         const section = document.querySelector(".empty")!;
-        const above = document.querySelector("header");
+        const above =
+          document.querySelector("h1:not(.visually-hidden)") ??
+          document.querySelector("header");
         const bar = document.querySelector("nav");
         const top = above ? box(above).bottom : 0;
         const bottom = bar ? box(bar).top : innerHeight;

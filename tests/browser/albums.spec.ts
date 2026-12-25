@@ -9,6 +9,7 @@ import {
   openAlbumSheet,
   setNote,
   takePhoto,
+  takeQuickPhoto,
   test,
   thumbnails,
 } from "./helpers.ts";
@@ -20,11 +21,11 @@ test("an inventory chains photos in capture order", async ({ page }) => {
   await takePhoto(page);
   for (const count of [1, 2]) {
     await expect(page.getByText(`${count} photo`)).toBeVisible();
-    await expect(page.getByLabel("Photo suivante")).toHaveAttribute(
+    await expect(page.getByLabel("Encore une photo")).toHaveAttribute(
       "capture",
       "environment",
     );
-    await takePhoto(page, "Photo suivante", count === 1 ? jpeg : png);
+    await takePhoto(page, count === 1 ? jpeg : png);
   }
   await expect(page.getByText("3 photos")).toBeVisible();
   await expect(thumbnails(page)).toHaveCount(3);
@@ -76,7 +77,8 @@ test("an album is created, renamed, extended and deleted", async ({ page }) => {
     page.getByRole("heading", { name: "Studio Lyon" }),
   ).toBeVisible();
   await thumbnails(page).click();
-  await expect(page.getByText("S’efface dans 120 jours")).toBeVisible();
+  await expect(page.getByText("120 jours", { exact: true })).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
   await page.getByRole("link", { name: "Fermer la photo" }).click();
 
   await openAlbumSheet(page);
@@ -104,12 +106,12 @@ test("a moved photo takes the deadline of its destination", async ({
   await createAlbum(page, "Studio");
   await createAlbum(page, "Garage", "1 semaine");
   await page.goto("./#/");
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1); // saved
   const move = async (from: string, to: string, remaining: string) => {
     await page.goto(from);
     await thumbnails(page).click();
-    await expect(page.getByText(remaining)).toBeVisible();
+    await expect(page.getByText(remaining, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Déplacer" }).click();
     await page.getByRole("button", { name: to }).click();
     // Shown once the photo is stored in its destination.
@@ -122,15 +124,11 @@ test("a moved photo takes the deadline of its destination", async ({
     await expect(page.getByRole("heading", { name })).toBeVisible();
     return page.url();
   };
-  await move("./#/", "Studio", "S’efface dans 3 jours");
-  await move(await openAlbum("Studio"), "Garage", "S’efface dans 90 jours");
-  await move(
-    await openAlbum("Garage"),
-    "Photos rapides",
-    "S’efface dans 7 jours",
-  );
+  await move("./#/", "Studio", "3 jours");
+  await move(await openAlbum("Studio"), "Garage", "90 jours");
+  await move(await openAlbum("Garage"), "Photos rapides", "7 jours");
   await page.goto("./#/");
-  await expect(thumbnails(page)).toHaveText("3 j");
+  await expect(thumbnails(page)).toHaveText(/3\sjours\s*$/);
 });
 
 test("search finds photos everywhere without accents", async ({ page }) => {
@@ -162,7 +160,7 @@ test("a reminder appears 3 days before a filled album expires", async ({
   await createAlbum(page, "Studio", "1 semaine");
   await takePhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
-  const reminder = page.getByRole("region", { name: "Album bientôt supprimé" });
+  const reminder = page.getByRole("region", { name: "Album bientôt effacé" });
 
   await page.clock.fastForward(4 * DAY - 600_000);
   await page.goto("./#/");
@@ -203,11 +201,11 @@ test("a search entry appears when only albums hold photos", async ({
   }
 });
 
-test("an album cover shows up to three photos", async ({ page }) => {
+test("an album card shows its first photo", async ({ page }) => {
   for (const [name, files, shown] of [
     ["Vide", [], 0],
     ["Une", [png], 1],
-    ["Quatre", [png, jpeg, png, jpeg], 3],
+    ["Quatre", [png, jpeg, png, jpeg], 1],
   ] as const) {
     await createAlbum(page, name);
     if (files.length) await importPhotos(page, [...files]);
@@ -225,7 +223,7 @@ test("notes are readable under the photos of an album", async ({ page }) => {
   await expect(thumbnails(page)).toHaveCount(2);
   await thumbnails(page).first().click();
   await setNote(page, "Ajouter une note", "Fissure salon");
-  await page.getByRole("button", { name: "Photo suivante" }).click();
+  await page.getByRole("link", { name: /^Photo suivante/ }).click();
   await setNote(page, "Ajouter une note", long);
   await page.getByRole("link", { name: "Fermer la photo" }).click();
 
@@ -237,10 +235,58 @@ test("notes are readable under the photos of an album", async ({ page }) => {
   await thumbnails(page).last().click();
   const complete = page.getByRole("button", { name: long });
   await expect(complete).toBeVisible();
-  // It scrolls by itself, without pushing the actions out of the screen.
-  for (const name of ["Partager", "Supprimer", "Photo précédente"]) {
+  // It is shortened, without pushing the actions out of the screen.
+  for (const name of ["Partager", "Supprimer", "Zoom"]) {
     await expect(page.getByRole("button", { name })).toBeInViewport({
       ratio: 1,
     });
   }
+});
+
+test("the album that goes first comes first, with its reminder", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await createAlbum(page, "Bail", "3 mois");
+  await createAlbum(page, "Vacances", "1 semaine");
+  await takePhoto(page);
+  await expect(thumbnails(page)).toHaveCount(1);
+  await createAlbum(page, "Travaux", "1 an");
+  await page.clock.fastForward(5 * DAY);
+  await page.goto("./#/albums");
+  await page.reload();
+  const cards = page.getByRole("listitem");
+  await expect(cards).toHaveText([
+    /2\sjours\s*Vacances\s*1\sphoto/,
+    /85\sjours\s*Bail\s*0\sphoto/,
+    /360\sjours\s*Travaux/,
+  ]);
+  const reminder = page.getByRole("region", { name: "Album bientôt effacé" });
+  await expect(reminder).toHaveCount(1);
+  await expect(cards.first().locator(reminder)).toBeVisible();
+  await reminder.getByRole("button", { name: "Exporter" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Exporter l’album" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Fermer" }).click();
+  await reminder.getByRole("button", { name: "Changer la durée" }).click();
+  await page.getByRole("radio", { name: "6 mois" }).check();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(reminder).toHaveCount(0);
+  await expect(cards).toHaveText([/Bail/, /Vacances/, /Travaux/]);
+});
+
+test("the header of an album keeps the note of its first photo", async ({
+  page,
+}) => {
+  await createAlbum(page, "Studio");
+  await expect(page.getByText("Aucune photo dans cet album")).toBeVisible();
+  await importPhotos(page, [png, jpeg]);
+  await expect(page.getByText(/Les 2\sphotos s’effaceront le /)).toBeVisible();
+  await thumbnails(page).first().click();
+  await expect(page.getByText("Studio", { exact: true })).toBeVisible();
+  await setNote(page, "Ajouter une note", "Entrée");
+  await page.getByRole("link", { name: "Fermer la photo" }).click();
+  await expect(thumbnails(page)).toHaveCount(2);
+  await expect(page.getByText("Entrée", { exact: true })).toBeVisible();
 });

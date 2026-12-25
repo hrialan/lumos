@@ -1,47 +1,42 @@
 <script lang="ts">
   import AlbumForm from "../components/AlbumForm.svelte";
   import BottomBar from "../components/BottomBar.svelte";
+  import Countdown from "../components/Countdown.svelte";
   import Empty from "../components/Empty.svelte";
   import Icon from "../components/Icon.svelte";
-  import Reminders from "../components/Reminders.svelte";
-  import ScreenHeader from "../components/ScreenHeader.svelte";
-  import SearchEntry from "../components/SearchEntry.svelte";
+  import Reminder from "../components/Reminder.svelte";
   import Thumbnail from "../components/Thumbnail.svelte";
-  import { formatDate, plural } from "../lib/format.ts";
+  import TopActions from "../components/TopActions.svelte";
+  import { plural } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { listHref } from "../lib/router.svelte.ts";
 
   let creating = $state(false);
 </script>
 
-<main class="screen with-bar">
-  <ScreenHeader title="Albums" />
-  <SearchEntry />
-  <Reminders />
+<main class="screen bleed with-bar">
+  <TopActions />
+  <h1>Albums</h1>
   {#if library.albums.length}
     <ul>
       {#each library.albums as album (album.id)}
         {const photos = $derived(library.list({ kind: "album", id: album.id }))}
+        {const [cover] = $derived(photos)}
         <li>
           <a href={listHref({ kind: "album", id: album.id })}>
-            <span class={["cover", { empty: !photos.length }]}>
-              {#each photos.slice(0, 3) as photo (photo.id)}
-                <Thumbnail bytes={photo.thumb} />
-              {:else}
-                <Icon name="albums" />
-              {/each}
-            </span>
-            <span class="caption">
-              <span>
-                <strong>{album.name}</strong>
-                <span class="muted small">
-                  {plural(photos.length, "photo")} · jusqu’au
-                  {formatDate(album.expiresAt)}
-                </span>
-              </span>
-              <Icon name="next" />
-            </span>
+            {#if cover}
+              <span class="cover"><Thumbnail bytes={cover.thumb} /></span>
+            {:else}
+              <span class="cover empty"><Icon name="albums" /></span>
+            {/if}
+            <Countdown expiresAt={album.expiresAt} inAlbum plain={!cover}>
+              <span class="name">{album.name}</span>
+              <span class="count">{plural(photos.length, "photo")}</span>
+            </Countdown>
           </a>
+          {#if library.reminders.includes(album)}
+            <Reminder {album} attached />
+          {/if}
         </li>
       {/each}
     </ul>
@@ -61,72 +56,81 @@
     aria-label="Nouvel album"
     onclick={() => (creating = true)}
   >
-    <Icon name="plus" /> Album
+    <Icon name="plus" />
   </button>
 </BottomBar>
 
 {#if creating}<AlbumForm onclose={() => (creating = false)} />{/if}
 
 <style>
+  h1 {
+    padding: 4rem 1.25rem 0.875rem;
+    font-size: 2.125rem;
+  }
+
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: 0.875rem;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  li {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
   a {
-    display: block;
-    height: 100%; /* same height along a row */
+    --countdown-size: min(3.25rem, 14vw);
+    position: relative;
+    display: grid;
+    flex: 1;
+    align-items: end;
+    min-height: 14.75rem;
     overflow: hidden;
-    border-radius: var(--radius-group);
-    background: var(--surface);
-    color: inherit;
     text-decoration: none;
   }
 
-  /* An album of one or two photos leaves the other places empty. */
+  a:focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 6px var(--paper);
+  }
+
   .cover {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: 7.25rem;
-    gap: 2px;
+    position: absolute;
+    inset: 0;
     background: var(--fill);
   }
 
-  .cover.empty {
+  .empty {
     --icon-size: 2.25rem;
-    grid-template-columns: 1fr;
-    place-items: center;
+    display: grid;
+    align-items: start;
+    justify-items: end;
+    padding: 1rem;
     color: var(--muted);
   }
 
-  .caption {
-    --icon-size: 1.1rem;
-    --icon-stroke: 2.2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.875rem 1rem;
+  .name {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 0.25rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
-  .caption > :global(svg) {
-    color: var(--muted);
-  }
-
-  strong,
-  .muted {
-    display: block;
+  .count {
+    font-size: 0.9375rem;
+    font-weight: 500;
   }
 
   .floating {
-    --icon-size: 1.4rem;
-    --icon-stroke: 2.2;
+    --icon-size: 1.75rem;
+    min-width: 4rem;
     min-height: 4rem;
-    padding: 0 1.25rem;
-    white-space: nowrap;
   }
 </style>
