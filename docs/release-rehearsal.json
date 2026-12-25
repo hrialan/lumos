@@ -1,0 +1,21 @@
+{
+  "version": "1.0.rehearsal",
+  "commit": "aceb0dcb516810f5e3da157fb9cf8d8a9642273a",
+  "files": {
+    "assets/index-BT6fSKpw.css": "0e196e12122912118601d5bbed1665d433c6d32dd45f2ef4fea32a6bfe91043e",
+    "assets/index-Bu8fOXOU.js": "42f5a5cd67cf477512a3313d09ed881e92646437f1de166e786107d6973a3c81",
+    "empty-album.svg": "ac38e596c8212b0f91d7a6a5ced0012c2403f5569367a079fa795dface818f16",
+    "empty.svg": "e3ba2d01f8df7bc5b22fb14adc8b9def05cf2cb31d99004effd2d501ec3dd215",
+    "hills.jpg": "30b31ef4f3e0440f25705b690798e2544bb8ad1a7cd206aa3d6acc24a93b1103",
+    "icon-180.png": "caad98f460c58bdc4e92b7d4b45ee6003d2d771240c647ccb9b1de8d48edc6da",
+    "icon-192.png": "e8f13c2124a7f04ede0f84320eee1254e7c6d081b2a8279d1b1d3230091e5de5",
+    "icon-512.png": "34bca7540429ff56e02c3997bc5a719ecdd9fda684c0a60c4d9d3e46eebcf1dd",
+    "index.html": "88e2e303d194e1ccfc832fb94915e1698cc0f240ea6e9a0ad85252f2afeb84a1",
+    "keys.svg": "ec9fcfa70c69040aefb76eff47f3c448321585c8a154206e34a1653b1614bbcf",
+    "logo.svg": "f697cd8a4a5f0387a98da08c96445d21fa78b48b1c09e4d384335712e40f31cb",
+    "manifest.webmanifest": "f6be6262786f66925a2e944b99fb1807f704abe31de9bf3955e0d8d04e902b4e",
+    "parking.svg": "a44e430d8b57273d5a493bab994458f6e8fc567c3af37902260ee8bc641892c7",
+    "release.json": "60f480c753d24c7239e346070ff0f5b29bf3edad877c12f0af23a52711dd2d6d",
+    "sw.js": "fccff94ca5752f4511490f98d5bff4e8f6b2749ae2b700aa41e77259c525c04c"
+  }
+}
