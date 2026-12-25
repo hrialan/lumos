@@ -10,7 +10,7 @@ let db: store.Database;
 
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
-  db = await store.openLibrary(() => {});
+  db = await store.openLibrary();
 });
 
 const original = (id: string) => ({
@@ -169,7 +169,7 @@ test("notes and settings survive reopening", async () => {
   await store.setNote(db, "a", "Rayure porte d'entrée");
   await store.writeSetting(db, "quickDuration", DAY);
   db.close();
-  db = await store.openLibrary(() => {});
+  db = await store.openLibrary();
   const { photos } = await store.readLibrary(db, now);
   expect(photos[0]?.note).toBe("Rayure porte d'entrée");
   expect(await store.readSetting(db, "quickDuration")).toBe(DAY);
@@ -193,7 +193,7 @@ describe("upgrade from Lumos 1", () => {
 
   test("erases the old library", async () => {
     (await openOld()).close();
-    db = await store.openLibrary(() => {});
+    db = await store.openLibrary();
     expect([...db.objectStoreNames]).toEqual([
       "albums",
       "originals",
@@ -208,7 +208,7 @@ describe("upgrade from Lumos 1", () => {
   test("reports a blocked upgrade, then resumes", async () => {
     const old = await openOld();
     const blocked = vi.fn();
-    const opening = store.openLibrary(blocked);
+    const opening = store.openLibrary({ onBlocked: blocked });
     await vi.waitFor(() => expect(blocked).toHaveBeenCalledOnce());
     old.close();
     db = await opening;

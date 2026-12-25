@@ -37,6 +37,7 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "client-zip": "2.6.0",
     "idb": "8.0.4"
   }
 }

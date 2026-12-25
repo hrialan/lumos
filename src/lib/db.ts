@@ -59,8 +59,15 @@ export class MissingItemError extends Error {
 /**
  * Opens the library and erases the one of Lumos 1. `onBlocked` is called when
  * another tab keeps the old version open: opening resumes once it is closed.
+ * `onTerminated` is called when the browser closes the connection by itself.
  */
-export function openLibrary(onBlocked: () => void): Promise<Database> {
+export function openLibrary({
+  onBlocked = () => {},
+  onTerminated = () => {},
+}: {
+  onBlocked?: () => void;
+  onTerminated?: () => void;
+} = {}): Promise<Database> {
   return openDB<Schema>("lumos", 2, {
     upgrade(db) {
       for (const name of [...db.objectStoreNames]) db.deleteObjectStore(name);
@@ -71,6 +78,7 @@ export function openLibrary(onBlocked: () => void): Promise<Database> {
       db.createObjectStore("settings");
     },
     blocked: onBlocked,
+    terminated: onTerminated,
     // Lets a future version upgrade from another tab.
     blocking: (_current, _blocked, event) =>
       (event.target as IDBDatabase).close(),

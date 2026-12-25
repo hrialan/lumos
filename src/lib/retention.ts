@@ -60,3 +60,10 @@ export function placeInAlbum(albumId: string, addedAt: number): Placement {
 export function placeInQuickPhotos(now: number, duration: number): Placement {
   return { albumId: null, addedAt: now, expiresAt: now + duration };
 }
+
+const REMINDER_WINDOW = 3 * DAY;
+
+/** True from 3 days before the deadline. */
+export function needsReminder(expiresAt: number, now: number): boolean {
+  return !isExpired(expiresAt, now) && expiresAt - now <= REMINDER_WINDOW;
+}

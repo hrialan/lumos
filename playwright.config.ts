@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  use: { baseURL, trace: "retain-on-failure" },
+  timeout: 20_000,
+  use: { baseURL, actionTimeout: 5_000, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
     { name: "webkit", use: { browserName: "webkit" } },

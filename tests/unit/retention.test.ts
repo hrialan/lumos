@@ -6,6 +6,7 @@ import {
   DEFAULT_QUICK_DURATION,
   HOUR,
   isExpired,
+  needsReminder,
   placeInQuickPhotos,
   QUICK_DURATIONS,
   selectableDurations,
@@ -59,4 +60,11 @@ test("a photo leaving an album restarts from the move", () => {
   expect(selectableDurations(QUICK_DURATIONS, placement.addedAt, now)).toEqual(
     QUICK_DURATIONS,
   );
+});
+
+test("a reminder is due from 3 days before the deadline", () => {
+  const deadline = start + 90 * DAY;
+  expect(needsReminder(deadline, deadline - 3 * DAY - 1)).toBe(false);
+  expect(needsReminder(deadline, deadline - 3 * DAY)).toBe(true);
+  expect(needsReminder(deadline, deadline)).toBe(false);
 });
