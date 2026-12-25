@@ -82,8 +82,10 @@
 <style>
   fieldset {
     margin: 0;
-    padding: 0;
+    padding: 0.25rem 1rem;
     border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
   }
 
   label {

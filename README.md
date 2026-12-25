@@ -26,9 +26,10 @@ Requires the Node.js version in `.node-version` and npm 11.
 
 ```text
 src/
-  App.svelte   route -> screen, messages
+  App.svelte   route -> screen, introduction on first opening, messages
+  app.css      colours, type and shapes of both themes
   screens/     one component per screen
-  components/  shared parts
+  components/  shared parts. Icon and Illustration hold the drawings
   lib/
     retention.ts       durations and deadlines (pure)
     search.ts          text matching (pure)
@@ -37,7 +38,9 @@ src/
     images.ts          thumbnail and capture date
     export.ts          file names, ZIP, share or download
     router.svelte.ts   hash routes
+    platform.ts        device name, installed or not, introduction steps
 public/sw.js   offline copy and version number
+tests/         unit/, browser/ and their fixtures/
 ```
 
 ## Data model
@@ -49,7 +52,7 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
 | `photos`    | `id`      | `albumId` or null, `addedAt`, `takenAt`, `expiresAt` or null, `note`, `thumb` |
 | `originals` | `photoId` | `bytes` as received, `type`, `name`                                           |
 | `albums`    | `id`      | `name`, `createdAt`, `expiresAt`                                              |
-| `settings`  | name      | `quickDuration`                                                               |
+| `settings`  | name      | `quickDuration`, `introSeen`                                                  |
 
 - A photo and its original are written and deleted in one transaction.
 - An album photo has no `expiresAt`: its deadline is read from its album.
@@ -57,6 +60,19 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
 - Expired items are filtered on read, then deleted on launch, on return to the
   foreground and every 30 seconds while visible.
 - Opening the database of Lumos 1 erases it.
+
+## Introduction
+
+`#/intro/<step>` shows the concept, privacy and installation in a mobile browser,
+the first two on a computer, and one welcome screen in the installed app. It opens
+by itself at startup when `introSeen` is absent and the library is empty. Only its
+last button sets `introSeen`: leaving to install does not. Browser tests start with
+the introduction completed, unless they set `introSeen: false` (`helpers.ts`).
+
+## App icon
+
+`public/logo.svg` is the source. The PNG icons are exports of it at 180, 192 and
+512 px without the rounded corners (`rx`), because each system applies its own mask.
 
 ## Releasing a version
 
@@ -76,8 +92,9 @@ the site data, which deletes the photos.
 
 - Photos exist only on one device, in one browser. The installed app and Safari
   have separate libraries.
-- The system can erase the data if space runs low, unless Settings shows that the
-  storage is protected.
+- The system can erase the data if space runs low. Lumos asks the browser for
+  persistent storage but does not show the answer, since the user cannot act on it.
+  Help states the risk and recommends exporting what matters.
 - iOS gives one photo per camera opening. If it discards the page meanwhile, that
   photo must be taken again.
 - An export is prepared in memory, so a very large album can fail. No partial file

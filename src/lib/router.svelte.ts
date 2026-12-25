@@ -10,7 +10,8 @@ export type PhotoList =
   | { kind: "search"; query: string };
 
 export type Route =
-  | { screen: "photos" | "albums" | "settings" }
+  | { screen: "photos" | "albums" | "settings" | "help" }
+  | { screen: "intro"; step: string }
   | { screen: "search"; query: string }
   | { screen: "album"; id: string }
   | { screen: "photo"; id: string; list: PhotoList };
@@ -36,7 +37,10 @@ export function parseRoute(hash: string): Route {
     return { screen: "photos" };
   }
   const [first, second = "", third, fourth] = parts;
-  if (first === "albums" || first === "settings") return { screen: first };
+  if (first === "albums" || first === "settings" || first === "help") {
+    return { screen: first };
+  }
+  if (first === "intro") return { screen: "intro", step: second };
   if (first === "photo" && second) {
     return { screen: "photo", id: second, list: { kind: "quick" } };
   }

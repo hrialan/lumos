@@ -7,7 +7,11 @@
   import Sheet from "../components/Sheet.svelte";
   import type { Photo } from "../lib/db.ts";
   import { photoFileName, send, toFile } from "../lib/export.ts";
-  import { formatDateTime, formatRemaining } from "../lib/format.ts";
+  import {
+    formatDateTime,
+    formatMoment,
+    formatRemainingInWords,
+  } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { QUICK_DURATIONS } from "../lib/retention.ts";
   import {
@@ -154,6 +158,14 @@
     <h1 class="visually-hidden">Photo du {formatDateTime(photo.takenAt)}</h1>
     <div class="top">
       <BackLink href={listHref(list)} label="Fermer la photo" />
+      <p>
+        <strong>{formatMoment(photo.takenAt, library.now)}</strong>
+        <span class="muted">
+          S’efface dans
+          {formatRemainingInWords(library.deadline(photo), library.now)}
+          {#if album}· {album.name}{/if}
+        </span>
+      </p>
       <button
         class="icon-button"
         aria-label="Zoom"
@@ -192,13 +204,10 @@
         >
           <Icon name="previous" />
         </button>
-        <p>
-          {formatDateTime(photo.takenAt)}<br />
-          <span class="muted">
-            Expire dans {formatRemaining(library.deadline(photo), library.now)}
-            {#if album}· {album.name}{/if}
-          </span>
-        </p>
+        <button class="note" onclick={() => openNote(photo)}>
+          <Icon name="edit" />
+          <span>{photo.note || "Ajouter une note"}</span>
+        </button>
         <button
           class="icon-button"
           aria-label="Photo suivante"
@@ -208,21 +217,17 @@
           <Icon name="next" />
         </button>
       </div>
-      <button class="note" onclick={() => openNote(photo)}>
-        <Icon name="edit" />
-        <span>{photo.note || "Ajouter une note"}</span>
-      </button>
       <div class="tools">
         <button disabled={!file} onclick={share}>
           <Icon name="share" /> Partager
         </button>
         <button onclick={() => (sheet = "move")}>
-          <Icon name="album" /> Déplacer
+          <Icon name="folder" /> Déplacer
         </button>
         <button disabled={!!photo.albumId} onclick={() => openDuration(photo)}>
           <Icon name="timer" /> Durée
         </button>
-        <button onclick={() => (sheet = "delete")}>
+        <button class="danger" onclick={() => (sheet = "delete")}>
           <Icon name="trash" /> Supprimer
         </button>
       </div>
@@ -291,38 +296,51 @@
 <style>
   main {
     /* Always dark, so that the photo stands out. */
-    --ink: #f4f4f1;
-    --muted: #b4b8b5;
+    --surface: #1c1c1e;
+    --ink: #f5f5f7;
+    --muted: #a1a1a8;
+    --fill: #48484a;
     --accent-text: #ff8f66;
+    --danger: #ff8f86;
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    background: #0d0e0d;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    background: #000;
     color: var(--ink);
   }
 
   main.gone {
     position: static;
     min-height: 100dvh;
+    grid-template: none;
     align-content: center;
   }
 
   .top {
-    position: absolute;
-    z-index: 1;
-    top: calc(0.5rem + env(safe-area-inset-top));
-    right: 0.5rem;
-    left: 0.5rem;
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    pointer-events: none;
+    gap: 0.5rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.75rem;
   }
 
-  .top :global(.icon-button) {
-    background: rgb(20 22 21 / 70%);
-    color: #fff;
-    pointer-events: auto;
+  .top p {
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  .top strong,
+  .top .muted {
+    display: block;
+  }
+
+  .top strong {
+    font-size: 1rem;
+  }
+
+  [aria-pressed="true"] {
+    background: var(--fill);
   }
 
   .image {
@@ -352,20 +370,19 @@
 
   .details {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.625rem;
     width: min(100%, 40rem);
     max-height: 50dvh;
     margin: 0 auto;
-    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
     overflow: auto;
   }
 
   .neighbours {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    font-size: 0.95rem;
-    text-align: center;
+    gap: 0.5rem;
   }
 
   .note,
@@ -377,30 +394,37 @@
   }
 
   .note {
+    --icon-size: 1.25rem;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 44px;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
-    background: #262a28;
+    min-height: 3rem;
+    padding: 0.6rem 1rem;
+    border-radius: 0.875rem;
+    background: var(--surface);
     text-align: left;
     white-space: pre-line;
   }
 
   .tools {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
   }
 
   .tools button {
+    --icon-size: 1.55rem;
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.2rem;
-    min-height: 52px;
-    padding: 0.25rem 0;
-    font-size: 0.8rem;
+    gap: 0.3rem;
+    min-height: 3.75rem;
+    padding: 0;
+    font-size: 0.8125rem;
+  }
+
+  .tools .danger {
+    color: var(--danger);
   }
 
   .tools button:disabled {

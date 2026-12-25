@@ -1,10 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   createAlbum,
   importPhotos,
   jpeg,
   png,
+  openAlbumSheet,
   setNote,
+  test,
   thumbnails,
 } from "./helpers.ts";
 
@@ -36,17 +38,33 @@ for (const width of [320, 390, 1280]) {
         const path = testInfo.outputPath(`${name}.png`);
         await page.screenshot({ path });
       };
+      // The end of a scrolled page stays above the floating bar.
+      const checkEnd = async (name: string) => {
+        const gap = await page.evaluate(() => {
+          scrollTo(0, document.body.scrollHeight);
+          const bottoms = [...document.querySelectorAll("main *")].map(
+            (el) => el.getBoundingClientRect().bottom,
+          );
+          const tops = [...document.querySelectorAll("nav, .floating")].map(
+            (el) => el.getBoundingClientRect().top,
+          );
+          return Math.min(...tops) - Math.max(...bottoms);
+        });
+        expect(gap, name).toBeGreaterThan(0);
+      };
       await page.goto("./");
-      await expect(page.getByText("Aucune photo rapide")).toBeVisible();
+      await expect(page.getByText("Prends ta première photo")).toBeVisible();
       await check("empty");
-      await importPhotos(page, [png, jpeg, jpeg]);
-      await expect(thumbnails(page)).toHaveCount(3);
+      await importPhotos(page, Array(12).fill(png));
+      await expect(thumbnails(page)).toHaveCount(12);
       await check("photos");
+      await checkEnd("photos");
       await createAlbum(page, longName);
-      await importPhotos(page, [jpeg, png]);
-      await expect(thumbnails(page)).toHaveCount(2);
+      await importPhotos(page, [jpeg, ...Array(11).fill(png)]);
+      await expect(thumbnails(page)).toHaveCount(12);
       await check("album");
-      await page.getByRole("button", { name: "Modifier l’album" }).click();
+      await checkEnd("album");
+      await openAlbumSheet(page);
       await check("album-form");
       await page.getByRole("button", { name: "Fermer" }).click();
       await thumbnails(page).first().click();
@@ -56,9 +74,24 @@ for (const width of [320, 390, 1280]) {
       await page.goto("./#/albums");
       await expect(page.getByRole("link", { name: longName })).toBeVisible();
       await check("albums");
+      for (const name of ["Deux", "Trois", "Quatre", "Cinq", "Six", "Sept"]) {
+        await createAlbum(page, name);
+      }
+      await page.goto("./#/albums");
+      await expect(page.getByRole("link", { name: "Sept" })).toBeVisible();
+      await checkEnd("albums");
       await page.goto("./#/settings");
-      await expect(page.getByText("Lumos v")).toBeVisible();
+      await expect(page.getByText("Lumos, version")).toBeVisible();
       await check("settings");
+      await page.goto("./#/help");
+      await expect(page.getByRole("heading", { name: "Aide" })).toBeVisible();
+      await check("help");
+      await page.goto("./#/intro/concept");
+      for (const name of ["Des photos", "Tes photos"]) {
+        await expect(page.getByRole("heading", { name })).toBeVisible();
+        await check(`intro ${name}`);
+        await page.getByRole("button", { name: /^Con|^Com/ }).click();
+      }
     });
   }
 }
@@ -85,6 +118,23 @@ test("keyboard focus is visible and returns after a sheet", async ({
   await expect(button).toBeFocused();
 });
 
+test("focus returns to the album button after a cancelled deletion", async ({
+  page,
+}) => {
+  await createAlbum(page, "Studio");
+  const button = page.getByRole("button", {
+    name: "Modifier ou supprimer l’album",
+  });
+  // With the keyboard: Safari does not focus a clicked button.
+  await button.press("Enter");
+  await page
+    .getByRole("button", { name: "Supprimer l’album", exact: true })
+    .press("Enter");
+  await page.getByRole("button", { name: "Annuler" }).press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
+
 test("reloading any screen returns to it", async ({ page }) => {
   await createAlbum(page, "Studio");
   await importPhotos(page, png);
@@ -99,6 +149,7 @@ test("reloading any screen returns to it", async ({ page }) => {
     [photo, page.getByRole("link", { name: "Fermer la photo" })],
     ["./#/search/studio", page.getByText("1 photo", { exact: true })],
     ["./#/settings", page.getByRole("heading", { name: "Réglages" })],
+    ["./#/help", page.getByRole("heading", { name: "Le principe" })],
   ] as const;
   for (const [url, landmark] of screens) {
     await page.goto(url);
