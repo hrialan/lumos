@@ -99,7 +99,8 @@ test("downloads the ZIP when files cannot be shared", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Télécharger" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe("Rue Oberkampf.zip");
+  // WebKit on Linux replaces the space.
+  expect(file.suggestedFilename()).toMatch(/^Rue[ _]Oberkampf\.zip$/);
   const bytes = readFileSync(await file.path());
   expect(bytes.includes(jpeg.buffer)).toBe(true);
   expect(bytes.includes(png.buffer)).toBe(true);
