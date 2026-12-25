@@ -6,7 +6,5 @@ export default defineConfig({
   plugins: [svelte({ configFile: false })],
   test: {
     include: ["tests/unit/**/*.test.ts"],
-    // Remove with the first unit test (task 2.1).
-    passWithNoTests: true,
   },
 });
