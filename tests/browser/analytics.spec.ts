@@ -214,6 +214,13 @@ test.describe("intercepted production analytics", () => {
     await context.setOffline(false);
     await page.waitForFunction(() => navigator.onLine);
     await page.locator("#help").click();
+    await page
+      .locator(".uses img")
+      .evaluateAll((images) =>
+        Promise.all(
+          images.map((image) => (image as HTMLImageElement).decode()),
+        ),
+      );
     await expect.poll(() => hits.length).toBe(2);
     expect(hits.map((hit) => new URL(hit.url()).searchParams.get("p"))).toEqual(
       ["/lumos/", "help_open"],
