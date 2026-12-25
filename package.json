@@ -10,22 +10,34 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format:check": "prettier --check --no-error-on-unmatched-pattern \"*.{json,js,mjs,ts,html}\" \"src/**/*.{ts,css}\" \"tests/**/*.{ts,js}\" \"scripts/**/*.ts\"",
+    "check": "npm run format:check && npm run lint && npm run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json",
-    "test:unit": "vitest run tests/unit",
-    "test:fixture": "node scripts/counter-fixture.ts",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test:unit": "vitest run",
     "test:browser": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "fake-indexeddb": "6.2.9",
+    "globals": "17.15.1",
     "prettier": "3.10.3",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.6",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "client-zip": "2.6.0",
+    "idb": "8.0.4"
   }
 }
