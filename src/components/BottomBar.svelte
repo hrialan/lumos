@@ -76,7 +76,7 @@
     place-content: center;
     justify-items: center;
     gap: 2px;
-    width: clamp(4.25rem, 21vw, 5.125rem);
+    width: clamp(3.4rem, 20.5vw, 5.125rem);
     height: 3.375rem;
     border-radius: 1.7rem;
     color: var(--ink);

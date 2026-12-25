@@ -76,7 +76,7 @@
     --icon-size: 1.75rem;
     gap: 0.625rem;
     min-height: 4rem;
-    padding: 0 clamp(1rem, 5vw, 1.5rem);
+    padding: 0 clamp(0.75rem, 4vw, 1.5rem);
   }
 
   label:has(:focus-visible) {

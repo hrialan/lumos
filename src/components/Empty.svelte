@@ -13,7 +13,7 @@
   } = $props();
 </script>
 
-<section>
+<section class="empty">
   {#if illustration}<Illustration name={illustration} />{/if}
   <h2>{title}</h2>
   {@render children?.()}
@@ -26,7 +26,8 @@
     align-content: center;
     gap: 0.75rem;
     max-width: 26rem;
-    min-height: 55dvh;
+    width: 100%;
+    flex: 1;
     margin: 0 auto;
     padding: 2rem 1rem;
     color: var(--muted);

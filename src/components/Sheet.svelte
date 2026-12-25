@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
+  import { toast } from "../lib/toast.svelte.ts";
   import Icon from "./Icon.svelte";
 
   let {
@@ -34,11 +35,15 @@
 >
   <div class="content">
     <header>
-      <h2 id={titleId}>{title}</h2>
+      <!-- Otherwise the close button opens with a focus ring. -->
+      <!-- svelte-ignore a11y_autofocus -->
+      <h2 id={titleId} tabindex="-1" autofocus>{title}</h2>
       <button class="icon-button" aria-label="Fermer" onclick={onclose}>
         <Icon name="close" />
       </button>
     </header>
+    <!-- The toast is behind the dialog. -->
+    {#if toast.message}<p class="message" role="alert">{toast.message}</p>{/if}
     {@render children()}
   </div>
 </dialog>
@@ -81,6 +86,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+  }
+
+  h2:focus {
+    outline: none;
+  }
+
+  .message {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
   }
 
   @media (min-width: 40rem) {

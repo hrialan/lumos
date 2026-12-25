@@ -167,3 +167,79 @@ test("a missing photo or album is explained", async ({ page }) => {
   await page.goto("./#/album/unknown");
   await expect(page.getByText("Cet album n’existe plus")).toBeVisible();
 });
+
+test("the zoom opens on the centre of the photo", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  await importPhotos(page, jpeg);
+  await thumbnails(page).click();
+  const image = page.getByRole("img");
+  await expect(image).toHaveJSProperty("naturalWidth", 2172);
+  const centre = async () => {
+    const { x, y, width, height } = (await image.boundingBox())!;
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const before = await centre();
+  await page.getByRole("button", { name: "Zoom" }).click();
+  await expect
+    .poll(async () => {
+      const { x, y } = await centre();
+      return Math.max(Math.abs(x - before.x), Math.abs(y - before.y));
+    })
+    .toBeLessThan(2);
+});
+
+test("a failure is explained inside the open sheet", async ({ page }) => {
+  await page.goto("./");
+  await importPhotos(page, png);
+  await thumbnails(page).click();
+  await page.getByRole("button", { name: "Ajouter une note" }).click();
+  await expect(page.getByRole("heading", { name: "Note" })).toBeFocused();
+  await page.getByRole("textbox", { name: "Note" }).fill("B2");
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "stockage est plein",
+  );
+});
+
+for (const width of [390, 1280]) {
+  test(`empty screens and columns are centred at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const [screen, title] of [
+      ["#/", "Prends ta première photo"],
+      ["#/albums", "Aucun album"],
+      ["#/search/rien", "Aucun résultat"],
+      ["#/album/unknown", "Cet album n’existe plus"],
+      ["#/photo/unknown", "Cette photo n’existe plus"],
+    ] as const) {
+      await page.goto(`./${screen}`);
+      await expect(page.getByRole("heading", { name: title })).toBeVisible();
+      const offset = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const section = document.querySelector(".empty")!;
+        const above = document.querySelector("header");
+        const bar = document.querySelector("nav");
+        const top = above ? box(above).bottom : 0;
+        const bottom = bar ? box(bar).top : innerHeight;
+        const first = box(section.firstElementChild!).top;
+        const last = box(section.lastElementChild!).bottom;
+        return Math.abs((first + last) / 2 - (top + bottom) / 2);
+      });
+      expect(offset, title).toBeLessThan(16);
+    }
+    for (const screen of ["settings", "help"]) {
+      await page.goto(`./#/${screen}`);
+      const groups = page.locator(".groups");
+      await expect(groups).toBeVisible();
+      const { x, width: size } = (await groups.boundingBox())!;
+      expect(x + size / 2, screen).toBeCloseTo(width / 2, 0);
+    }
+  });
+}

@@ -38,7 +38,7 @@
   {/if}
 {/if}
 
-<div class="toast" role="status">
+<div class={["toast", { photo: route.screen === "photo" }]} role="status">
   {#if toast.message}<p>{toast.message}</p>{/if}
 </div>
 
@@ -58,6 +58,17 @@
     padding-bottom: calc(var(--bar-height) + var(--bar-bottom) + 1.25rem);
   }
 
+  /* An empty state fills the free height, to be centred in it. */
+  :global(.screen:has(> .empty)) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Settings and help: the title follows its narrow column. */
+  :global(.screen:has(> .groups)) {
+    width: min(100%, calc(40rem + 2 * var(--gutter)));
+  }
+
   .toast {
     position: fixed;
     z-index: 2;
@@ -75,5 +86,16 @@
     border-radius: 0.75rem;
     background: var(--ink);
     color: var(--paper);
+  }
+
+  /* Above the note and the tools of the photo screen, which is always dark. */
+  .toast.photo {
+    top: calc(4.5rem + env(safe-area-inset-top));
+    bottom: auto;
+  }
+
+  .toast.photo p {
+    background: #f5f5f7;
+    color: #1c1c1e;
   }
 </style>
