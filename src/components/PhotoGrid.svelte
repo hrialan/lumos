@@ -1,6 +1,10 @@
 <script lang="ts">
   import type { Photo } from "../lib/db.ts";
-  import { formatDateTime, formatRemaining } from "../lib/format.ts";
+  import {
+    formatDateTime,
+    formatRemaining,
+    formatRemainingInWords,
+  } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { DAY } from "../lib/retention.ts";
   import { photoHref, type PhotoList } from "../lib/router.svelte.ts";
@@ -12,7 +16,7 @@
   function describe(photo: Photo): string {
     return [
       `Photo du ${formatDateTime(photo.takenAt)}`,
-      `expire dans ${formatRemaining(library.deadline(photo), library.now)}`,
+      `s’efface dans ${formatRemainingInWords(library.deadline(photo), library.now)}`,
       photo.note,
     ]
       .filter(Boolean)
@@ -35,9 +39,12 @@
         {/if}
       </a>
       {#if list.kind === "search"}
-        <p class="muted">
+        <p>
           {library.album(photo.albumId)?.name ?? "Photos rapides"}
         </p>
+      {:else if list.kind === "album" && photo.note}
+        <!-- Already read in full with the link. -->
+        <p class="note" aria-hidden="true">{photo.note}</p>
       {/if}
     </li>
   {/each}
@@ -46,8 +53,8 @@
 <style>
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 45%), 1fr));
+    gap: 0.625rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -58,22 +65,24 @@
     display: block;
     aspect-ratio: 1;
     overflow: hidden;
-    border-radius: 0.75rem;
-    background: var(--edge);
+    border-radius: var(--radius);
+    background: var(--fill);
   }
 
   .badge {
+    --icon-size: 0.85rem;
+    --icon-stroke: 2.4;
     position: absolute;
-    bottom: 0.4rem;
-    left: 0.4rem;
+    bottom: 0.5rem;
+    left: 0.5rem;
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.15rem 0.5rem;
+    padding: 0.2rem 0.5rem 0.2rem 0.4rem;
     border-radius: 999px;
-    background: rgb(20 22 21 / 80%);
+    background: rgb(20 20 22 / 78%);
     color: #fff;
-    font-size: 0.85rem;
+    font-size: 0.8125rem;
     font-weight: 600;
   }
 
@@ -81,13 +90,17 @@
     background: var(--accent);
   }
 
-  .badge :global(svg) {
-    width: 1rem;
-    height: 1rem;
+  p {
+    margin: 0.4rem 0 0.25rem;
+    color: var(--muted);
+    font-size: 0.875rem;
   }
 
-  p {
-    margin: 0.25rem 0.25rem 0;
-    font-size: 0.9rem;
+  .note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 </style>

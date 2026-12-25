@@ -51,9 +51,19 @@
     margin: auto auto 0;
     padding: 0;
     border: 0;
-    border-radius: 1.25rem 1.25rem 0 0;
+    border-radius: var(--radius-group) var(--radius-group) 0 0;
     background: var(--paper);
     color: var(--ink);
+  }
+
+  /* Lighter than the screen it covers, which is black. */
+  @media (prefers-color-scheme: dark) {
+    dialog {
+      --paper: #1c1c1e;
+      --surface: #2c2c2e;
+      --fill: #38383a;
+      --edge: #48484a;
+    }
   }
 
   dialog::backdrop {
@@ -76,7 +86,7 @@
   @media (min-width: 40rem) {
     dialog {
       margin: auto;
-      border-radius: 1.25rem;
+      border-radius: var(--radius-group);
     }
   }
 </style>

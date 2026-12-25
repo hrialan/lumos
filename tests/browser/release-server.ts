@@ -20,7 +20,7 @@ const TYPES: Record<string, string> = {
  */
 export async function startRelease() {
   const state = {
-    version: 2,
+    version: 3,
     mode: "online" as "online" | "offline" | "stalled",
   };
   const sockets = new Set<Socket>();
@@ -38,12 +38,15 @@ export async function startRelease() {
     // A release changes the worker and the number built into the app.
     if (name === "sw.js") {
       body = Buffer.from(
-        String(body).replace('"lumos-v2"', `"lumos-v${state.version}"`),
+        String(body).replace('"lumos-v3"', `"lumos-v${state.version}"`),
       );
     }
     if (name === "app.js") {
       body = Buffer.from(
-        String(body).replace(/Lumos v2\b/, `Lumos v${state.version}`),
+        String(body).replace(
+          /Lumos, version 3\b/,
+          `Lumos, version ${state.version}`,
+        ),
       );
     }
     response.writeHead(200, {

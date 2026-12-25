@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import {
   broken,
   countStored,
@@ -7,6 +7,7 @@ import {
   png,
   setNote,
   takePhoto,
+  test,
   thumbnails,
 } from "./helpers.ts";
 
@@ -14,7 +15,7 @@ const HOUR = 3_600_000;
 
 test("takes a quick photo with the system camera", async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByText("Aucune photo rapide")).toBeVisible();
+  await expect(page.getByText("Prends ta première photo")).toBeVisible();
   const camera = page.getByLabel("Prendre une photo");
   await expect(camera).toHaveAttribute("capture", "environment");
   await expect(camera).not.toHaveAttribute("multiple");
@@ -27,7 +28,7 @@ test("a cancelled camera changes nothing", async ({ page }) => {
   await page.goto("./");
   await page.getByLabel("Prendre une photo").dispatchEvent("cancel");
   await takePhoto(page, "Prendre une photo", []);
-  await expect(page.getByText("Aucune photo rapide")).toBeVisible();
+  await expect(page.getByText("Prends ta première photo")).toBeVisible();
   await expect(page.getByRole("status")).toBeEmpty();
 });
 
@@ -94,7 +95,7 @@ test("a photo expired while closed never shows again", async ({
     }).observe(document, { childList: true, subtree: true });
   });
   await reopened.goto("./");
-  await expect(reopened.getByText("Aucune photo rapide")).toBeVisible();
+  await expect(reopened.getByText("Prends ta première photo")).toBeVisible();
   expect(await reopened.evaluate("shown")).toBe(false);
   expect(await countStored(reopened)).toMatchObject({
     photos: 0,
@@ -135,7 +136,7 @@ test("the full-screen photo offers every action", async ({ page }) => {
   await page.getByRole("button", { name: "Durée" }).click();
   await page.getByRole("radio", { name: "7 jours" }).check();
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.getByText("Expire dans 7 j")).toBeVisible();
+  await expect(page.getByText("S’efface dans 7 jours")).toBeVisible();
 
   await page.getByRole("button", { name: "Supprimer" }).click();
   await page.getByRole("button", { name: "Annuler" }).click();

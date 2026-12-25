@@ -175,6 +175,28 @@ test("notes and settings survive reopening", async () => {
   expect(await store.readSetting(db, "quickDuration")).toBe(DAY);
 });
 
+test("completing the introduction leaves a version 2 library unchanged", async () => {
+  await store.createAlbum(db, album("flat"));
+  await inAlbum("a", "flat");
+  await save(photo("quick", { note: "B2" }));
+  await store.writeSetting(db, "quickDuration", DAY);
+  const before = await store.readLibrary(db, now);
+  expect(await store.readSetting(db, "introSeen")).toBeUndefined();
+
+  await store.writeSetting(db, "introSeen", true);
+  db.close();
+  db = await store.openLibrary();
+  expect(db.version).toBe(2);
+  expect(await store.readSetting(db, "introSeen")).toBe(true);
+  expect(await store.readSetting(db, "quickDuration")).toBe(DAY);
+  expect(await store.readLibrary(db, now)).toEqual(before);
+  expect(await stored()).toEqual({
+    photos: ["a", "quick"],
+    originals: ["a", "quick"],
+    albums: ["flat"],
+  });
+});
+
 describe("upgrade from Lumos 1", () => {
   async function openOld() {
     globalThis.indexedDB = new IDBFactory();

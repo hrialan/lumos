@@ -21,3 +21,9 @@
     <button class="button danger" onclick={onconfirm}>Supprimer</button>
   </div>
 </Sheet>
+
+<style>
+  .button {
+    flex: 1;
+  }
+</style>

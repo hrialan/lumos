@@ -29,6 +29,8 @@ class Library {
   status = $state<Status>("opening");
   now = $state(Date.now());
   quickDuration = $state(DEFAULT_QUICK_DURATION);
+  /** Decided at startup only: emptying the library must not bring it back. */
+  needsIntro = $state(false);
   #storedPhotos = $state.raw<Photo[]>([]);
   #storedAlbums = $state.raw<Album[]>([]);
   #db: Database | undefined;
@@ -101,13 +103,18 @@ class Library {
       this.quickDuration =
         (await store.readSetting(this.#db, "quickDuration")) ??
         DEFAULT_QUICK_DURATION;
+      const introSeen = await store.readSetting(this.#db, "introSeen");
       await this.#refresh();
+      if (this.status !== "ready") {
+        this.needsIntro =
+          !introSeen && !this.photos.length && !this.albums.length;
+      }
       this.status = "ready";
     } catch {
       this.status = "unavailable";
       return;
     }
-    // Refusal is not an error: Settings shows the result.
+    // The answer is not shown: the user cannot act on it. Help states the risk.
     void navigator.storage?.persist?.().catch(() => false);
   }
 
@@ -250,11 +257,21 @@ class Library {
     return this.#change((db) => store.deleteAlbum(db, id));
   }
 
-  setQuickDuration(duration: number) {
-    return this.#change(async (db) => {
-      await store.writeSetting(db, "quickDuration", duration);
-      this.quickDuration = duration;
-    });
+  async completeIntro(): Promise<void> {
+    this.needsIntro = false;
+    // On failure the introduction only shows once more, so nothing is reported.
+    await store.writeSetting(this.#database, "introSeen", true).catch(() => {});
+  }
+
+  async setQuickDuration(duration: number): Promise<boolean> {
+    const previous = this.quickDuration;
+    // Before the write, so that the selection does not flicker.
+    this.quickDuration = duration;
+    const done = await this.#change((db) =>
+      store.writeSetting(db, "quickDuration", duration),
+    );
+    if (!done) this.quickDuration = previous;
+    return done;
   }
 }
 

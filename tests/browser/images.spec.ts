@@ -11,7 +11,9 @@ test("keeps the original bytes and makes a small JPEG", async ({ page }) => {
     const { readImage } = (await import(
       path
     )) as typeof import("../../src/lib/images.ts");
-    const source = await (await fetch("hills.jpg")).arrayBuffer();
+    const source = await (
+      await fetch("tests/fixtures/hills.jpg")
+    ).arrayBuffer();
     const yesterday = Date.UTC(2026, 11, 24, 20);
     const image = await readImage(
       new File([source], "hills.jpg", {

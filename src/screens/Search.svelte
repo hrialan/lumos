@@ -49,4 +49,14 @@
     display: flex;
     gap: 0.5rem;
   }
+
+  .field {
+    border-color: transparent;
+    background: var(--fill);
+  }
+
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
 </style>

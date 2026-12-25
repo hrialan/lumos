@@ -4,9 +4,19 @@
   import { ALBUM_DURATIONS, DEFAULT_ALBUM_DURATION } from "../lib/retention.ts";
   import { listHref, router } from "../lib/router.svelte.ts";
   import DurationPicker from "./DurationPicker.svelte";
+  import Icon from "./Icon.svelte";
   import Sheet from "./Sheet.svelte";
 
-  let { album, onclose }: { album?: Album; onclose: () => void } = $props();
+  let {
+    album,
+    onclose,
+    ondelete,
+  }: {
+    album?: Album;
+    onclose: () => void;
+    /** Adds a button that asks to delete the album. */
+    ondelete?: () => void;
+  } = $props();
 
   // The form edits a copy: later changes to the album must not reset it.
   // svelte-ignore state_referenced_locally
@@ -52,5 +62,10 @@
     <button class="button primary" disabled={!name.trim()}>
       {edited ? "Enregistrer" : "Créer l’album"}
     </button>
+    {#if ondelete}
+      <button type="button" class="button danger" onclick={ondelete}>
+        <Icon name="trash" /> Supprimer l’album
+      </button>
+    {/if}
   </form>
 </Sheet>

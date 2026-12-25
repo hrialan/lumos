@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   countStored,
   createAlbum,
@@ -7,6 +7,7 @@ import {
   jpeg,
   png,
   takePhoto,
+  test,
   thumbnails,
 } from "./helpers.ts";
 

@@ -1,18 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { startRelease } from "./release-server.ts";
 import {
+  completeIntro,
   createAlbum,
   importPhotos,
   jpeg,
   png,
   setNote,
   takePhoto,
+  test,
   thumbnails,
 } from "./helpers.ts";
-
-const iPhone =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
 
 test("every built file is available offline", () => {
   const worker = readFileSync("dist/sw.js", "utf8");
@@ -25,6 +24,8 @@ test("every built file is available offline", () => {
 });
 
 test.describe("service worker", () => {
+  // Each release has its own origin, hence its own introduction.
+  test.use({ introSeen: false });
   let release: Awaited<ReturnType<typeof startRelease>>;
   test.beforeEach(async () => {
     release = await startRelease();
@@ -33,6 +34,7 @@ test.describe("service worker", () => {
 
   test("restarts offline and saves a photo", async ({ page, context }) => {
     await page.goto(release.url);
+    await completeIntro(page);
     await release.installed(page);
     await page.close();
     release.mode = "offline";
@@ -42,17 +44,23 @@ test.describe("service worker", () => {
     await expect(thumbnails(reopened)).toHaveCount(1);
     await reopened.reload();
     await expect(thumbnails(reopened)).toHaveCount(1);
+    await reopened.getByRole("link", { name: "Aide" }).click();
+    await reopened.reload();
+    await expect(
+      reopened.getByRole("heading", { name: "Le principe" }),
+    ).toBeVisible();
   });
 
   test("opens the cached copy after 1 second on a stalled network", async ({
     page,
   }) => {
     await page.goto(release.url);
+    await completeIntro(page);
     await release.installed(page);
     release.mode = "stalled";
     const start = Date.now();
     await page.reload({ waitUntil: "commit" });
-    await expect(page.getByText("Aucune photo rapide")).toBeVisible();
+    await expect(page.getByText("Prends ta première photo")).toBeVisible();
     const elapsed = Date.now() - start;
     expect(elapsed).toBeGreaterThan(900);
     // One timeout for the page, one for the files it requests together.
@@ -63,8 +71,10 @@ test.describe("service worker", () => {
     page,
     context,
   }) => {
+    await page.goto(release.url);
+    await completeIntro(page);
     await page.goto(`${release.url}#/settings`);
-    await expect(page.getByText("Lumos v2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Lumos, version 3")).toBeVisible();
     await release.installed(page);
     await page.goto(`${release.url}#/`);
     await takePhoto(page);
@@ -72,7 +82,7 @@ test.describe("service worker", () => {
 
     let loads = 0;
     page.on("load", () => loads++);
-    release.version = 3;
+    release.version = 4;
     await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       const changed = new Promise((resolve) =>
@@ -89,7 +99,7 @@ test.describe("service worker", () => {
 
     const reopened = await context.newPage();
     await reopened.goto(`${release.url}#/settings`);
-    await expect(reopened.getByText("Lumos v3", { exact: true })).toBeVisible();
+    await expect(reopened.getByText("Lumos, version 4")).toBeVisible();
     await reopened.goto(`${release.url}#/`);
     await expect(thumbnails(reopened)).toHaveCount(2);
   });
@@ -105,37 +115,10 @@ test.describe("service worker", () => {
     await release.installed(page);
     await expect
       .poll(() => page.evaluate(() => caches.keys()))
-      .toEqual(expect.arrayContaining(["respire-v28", "lumos-v2"]));
+      .toEqual(expect.arrayContaining(["respire-v28", "lumos-v3"]));
     await expect
       .poll(() => page.evaluate(async () => (await caches.keys()).length))
       .toBe(2);
-  });
-});
-
-test.describe("on iPhone", () => {
-  test.use({ userAgent: iPhone });
-
-  test("offers the installation before the first photo", async ({ page }) => {
-    await page.goto("./");
-    const guide = page.getByRole("region", { name: "Installer Lumos" });
-    await expect(guide).toContainText("Sur l’écran d’accueil");
-    await expect(guide).toContainText("son propre stockage");
-    await takePhoto(page);
-    await expect(thumbnails(page)).toHaveCount(1);
-    await expect(guide).toHaveCount(0);
-    await page.goto("./#/settings");
-    await expect(guide).toBeVisible();
-  });
-
-  test("hides the guide in the installed app", async ({ page }) => {
-    await page.addInitScript(() =>
-      Object.defineProperty(navigator, "standalone", { value: true }),
-    );
-    for (const screen of ["./", "./#/settings"]) {
-      await page.goto(screen);
-      await expect(page.getByRole("heading").first()).toBeVisible();
-      await expect(page.getByText("Installer Lumos")).toHaveCount(0);
-    }
   });
 });
 
@@ -154,60 +137,89 @@ test("the default duration applies to new photos only", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "1 heure" })).toBeChecked();
 });
 
-for (const [granted, text] of [
-  [true, "Protégé : le système"],
-  [false, "le système peut effacer tes photos"],
-] as const) {
-  test(`shows whether storage is protected: ${granted}`, async ({ page }) => {
+for (const granted of [true, false]) {
+  test(`shows no protection status when it is ${granted}`, async ({ page }) => {
     await page.addInitScript((value) => {
       StorageManager.prototype.persist = async () => value;
       StorageManager.prototype.persisted = async () => value;
     }, granted);
     await page.goto("./#/settings");
-    await expect(page.getByText(text)).toBeVisible();
+    // The same text in both cases.
+    await expect(
+      page.getByRole("region", { name: "Confidentialité" }),
+    ).toHaveText(
+      /^Confidentialité\s*Uniquement sur cet appareil\s*Tes photos et tes notes restent ici, sauf si tu les partages toi-même\. Lumos n’a ni serveur, ni compte, ni suivi\.\s*$/,
+    );
+    await expect(page.getByText(/protégé/i)).toHaveCount(0);
+    await page.goto("./#/");
+    await takePhoto(page);
+    await expect(thumbnails(page)).toHaveCount(1);
   });
 }
 
-test("blocked storage disables the camera", async ({ page }) => {
+test("a default duration that cannot be saved is not selected", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
-    IDBFactory.prototype.open = () => {
-      throw new DOMException("denied", "SecurityError");
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (args[1] === "quickDuration") {
+        throw new DOMException("full", "QuotaExceededError");
+      }
+      return put.apply(this, args);
     };
   });
-  await page.goto("./");
-  await expect(page.getByRole("alert")).toContainText(
-    "ne peut enregistrer aucune photo",
-  );
-  await expect(page.getByLabel("Prendre une photo")).toBeDisabled();
-  await expect(page.getByLabel("Importer des photos")).toBeDisabled();
+  await page.goto("./#/settings");
+  await page.getByRole("radio", { name: "7 jours" }).click();
+  await expect(page.getByRole("status")).toContainText("stockage est plein");
+  await expect(page.getByRole("radio", { name: "3 jours" })).toBeChecked();
 });
 
-test("an old open tab is reported, then the upgrade erases its library", async ({
-  page,
-  context,
-}) => {
-  await page.goto("./logo.svg");
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const request = indexedDB.open("lumos", 1);
-        request.onupgradeneeded = () => {
-          const store = request.result.createObjectStore("photos");
-          store.put({ note: "old" }, "a");
-        };
-        request.onsuccess = () => resolve();
-      }),
-  );
-  const app = await context.newPage();
-  await app.goto("./");
-  await expect(app.getByRole("alert")).toContainText(
-    "Ferme les autres onglets",
-  );
-  await expect(app.getByLabel("Prendre une photo")).toBeDisabled();
-  await page.close();
-  await expect(app.getByText("Aucune photo rapide")).toBeVisible();
-  await takePhoto(app);
-  await expect(thumbnails(app)).toHaveCount(1);
+test.describe("before the first opening", () => {
+  test.use({ introSeen: false });
+
+  test("blocked storage disables the camera", async ({ page }) => {
+    await page.addInitScript(() => {
+      IDBFactory.prototype.open = () => {
+        throw new DOMException("denied", "SecurityError");
+      };
+    });
+    await page.goto("./");
+    await expect(page.getByRole("alert")).toContainText(
+      "ne peut enregistrer aucune photo",
+    );
+    await expect(page.getByLabel("Prendre une photo")).toBeDisabled();
+    await expect(page.getByLabel("Importer des photos")).toBeDisabled();
+  });
+
+  test("an old open tab is reported, then the upgrade erases its library", async ({
+    page,
+    context,
+  }) => {
+    await page.goto("./logo.svg");
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const request = indexedDB.open("lumos", 1);
+          request.onupgradeneeded = () => {
+            const store = request.result.createObjectStore("photos");
+            store.put({ note: "old" }, "a");
+          };
+          request.onsuccess = () => resolve();
+        }),
+    );
+    const app = await context.newPage();
+    await app.goto("./");
+    await expect(app.getByRole("alert")).toContainText(
+      "Ferme les autres onglets",
+    );
+    await expect(app.getByLabel("Prendre une photo")).toBeDisabled();
+    await page.close();
+    await expect(app.getByRole("button", { name: "Continuer" })).toBeVisible();
+    await completeIntro(app);
+    await takePhoto(app);
+    await expect(thumbnails(app)).toHaveCount(1);
+  });
 });
 
 test("nothing leaves the origin", async ({ page, context }) => {

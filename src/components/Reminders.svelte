@@ -5,6 +5,7 @@
   import { needsReminder } from "../lib/retention.ts";
   import AlbumForm from "./AlbumForm.svelte";
   import ExportSheet from "./ExportSheet.svelte";
+  import Icon from "./Icon.svelte";
 
   const filled = $derived(new Set(library.photos.map((p) => p.albumId)));
   const albums = $derived(
@@ -21,10 +22,13 @@
 
 {#each albums as album (album.id)}
   <section class="card" aria-label="Album bientôt supprimé">
-    <p>
-      <strong>{album.name}</strong> sera supprimé le
-      {formatDateTime(album.expiresAt)}.
-    </p>
+    <div class="reminder">
+      <Icon name="timer" />
+      <p>
+        <strong>{album.name}</strong> sera supprimé le
+        {formatDateTime(album.expiresAt)}.
+      </p>
+    </div>
     <div class="actions">
       <button
         class="button"
@@ -49,7 +53,18 @@
 {/if}
 
 <style>
-  section {
-    border-color: var(--accent-text);
+  .reminder {
+    --icon-size: 1.25rem;
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .reminder :global(svg) {
+    color: var(--accent-text);
+  }
+
+  .button {
+    flex: 1 1 auto;
+    background: var(--fill);
   }
 </style>

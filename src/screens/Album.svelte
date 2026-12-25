@@ -2,6 +2,7 @@
   import AddButton from "../components/AddButton.svelte";
   import AlbumForm from "../components/AlbumForm.svelte";
   import BackLink from "../components/BackLink.svelte";
+  import BottomBar from "../components/BottomBar.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
   import Empty from "../components/Empty.svelte";
   import ExportSheet from "../components/ExportSheet.svelte";
@@ -32,61 +33,52 @@
 </script>
 
 {#if album}
-  <main class="screen">
+  <main class="screen with-bar">
     <header>
       <BackLink href="#/albums" label="Retour aux albums" />
-      <div>
-        <h1>{album.name}</h1>
-        <p class="muted">
-          {plural(photos.length, "photo")} · jusqu’au
-          {formatDate(album.expiresAt)}
-        </p>
-      </div>
       <button
         class="icon-button"
-        aria-label="Modifier l’album"
+        aria-label="Modifier ou supprimer l’album"
         onclick={() => (sheet = "edit")}
       >
-        <Icon name="edit" />
+        <Icon name="more" />
       </button>
-      <button
-        class="icon-button"
-        aria-label="Supprimer l’album"
-        onclick={() => (sheet = "delete")}
-      >
-        <Icon name="trash" />
-      </button>
+      <h1>{album.name}</h1>
+      <p class="muted small">
+        {plural(photos.length, "photo")} · s’efface le
+        {formatDate(album.expiresAt)}
+      </p>
     </header>
     {#if photos.length}
       <PhotoGrid {photos} list={{ kind: "album", id }} />
     {:else}
-      <Empty image="empty-album.svg" title="Album vide">
+      <Empty illustration="empty-album" title="Album vide">
         <p>Prends la première photo : elle s’effacera avec l’album.</p>
       </Empty>
     {/if}
   </main>
 
-  <div class="bar">
+  <BottomBar>
     <AddButton source="import" albumId={id} label="Importer des photos" />
     <AddButton
       source="camera"
       albumId={id}
       label={justTaken ? "Photo suivante" : "Prendre une photo"}
-      prominent={justTaken}
+      prominent
       onadded={showLast}
     />
     <button
-      class="icon-button"
+      class="floating"
       aria-label="Exporter l’album"
       disabled={!photos.length}
       onclick={() => (sheet = "export")}
     >
       <Icon name="share" />
     </button>
-  </div>
+  </BottomBar>
 
   {#if sheet === "edit"}
-    <AlbumForm {album} onclose={close} />
+    <AlbumForm {album} onclose={close} ondelete={() => (sheet = "delete")} />
   {:else if sheet === "export"}
     <ExportSheet {album} onclose={close} />
   {:else if sheet === "delete"}
@@ -110,13 +102,22 @@
 
 <style>
   header {
-    display: grid;
-    grid-template-columns: auto 1fr auto auto;
-    align-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 0.25rem;
   }
 
-  header div {
-    padding-top: 0.4rem;
+  h1,
+  header p {
+    flex-basis: 100%;
+  }
+
+  h1 {
+    margin-top: 0.5rem;
+  }
+
+  .floating {
+    flex: none;
   }
 </style>

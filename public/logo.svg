@@ -1,19 +1,6 @@
-<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" fill="#f35d32">
-<defs><rect id="ray" x="18.35" width="3.3" height="14" rx="1.65"/></defs>
-<use href="#ray" transform="rotate(0.0 20 20)"/>
-<use href="#ray" transform="rotate(22.5 20 20)"/>
-<use href="#ray" transform="rotate(45.0 20 20)"/>
-<use href="#ray" transform="rotate(67.5 20 20)"/>
-<use href="#ray" transform="rotate(90.0 20 20)"/>
-<use href="#ray" transform="rotate(112.5 20 20)"/>
-<use href="#ray" transform="rotate(135.0 20 20)"/>
-<use href="#ray" transform="rotate(157.5 20 20)"/>
-<use href="#ray" transform="rotate(180.0 20 20)"/>
-<use href="#ray" transform="rotate(202.5 20 20)"/>
-<use href="#ray" transform="rotate(225.0 20 20)"/>
-<use href="#ray" transform="rotate(247.5 20 20)"/>
-<use href="#ray" transform="rotate(270.0 20 20)"/>
-<use href="#ray" transform="rotate(292.5 20 20)"/>
-<use href="#ray" transform="rotate(315.0 20 20)"/>
-<use href="#ray" transform="rotate(337.5 20 20)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="22.5" fill="#d1430c"/>
+  <circle cx="50" cy="50" r="28" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="7"/>
+  <path d="M50 22a28 28 0 1 1-28 28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="12" fill="#fff"/>
 </svg>

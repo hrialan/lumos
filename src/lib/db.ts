@@ -39,6 +39,8 @@ export interface Album {
 
 export interface Settings {
   quickDuration: number;
+  /** The introduction was completed. */
+  introSeen: boolean;
 }
 
 interface Schema extends DBSchema {
@@ -281,11 +283,12 @@ export function purge(db: Database, now: number): Promise<void> {
   });
 }
 
-export function readSetting<Name extends keyof Settings>(
+export async function readSetting<Name extends keyof Settings>(
   db: Database,
   name: Name,
 ): Promise<Settings[Name] | undefined> {
-  return db.get("settings", name);
+  // The store does not know which type goes with which name.
+  return (await db.get("settings", name)) as Settings[Name] | undefined;
 }
 
 export async function writeSetting<Name extends keyof Settings>(

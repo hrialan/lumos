@@ -35,7 +35,7 @@
   }
 </script>
 
-<label class={[source, { prominent, busy: saving }]}>
+<label class={["floating", { primary: source === "camera", prominent }]}>
   <input
     type="file"
     accept="image/*"
@@ -45,7 +45,7 @@
     onclick={() => (destination = albumId)}
     onchange={add}
   />
-  <Icon name={source === "camera" ? "camera" : "image"} />
+  <Icon name={source === "camera" ? "camera" : "import"} />
   <span class={{ "visually-hidden": !prominent }}>
     {saving ? "Enregistrement…" : label}
   </span>
@@ -54,16 +54,6 @@
 <style>
   label {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.6rem;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 999px;
-    font-weight: 600;
-    cursor: pointer;
-    touch-action: manipulation;
   }
 
   /* Covers the button, so that the tap lands on the input itself. */
@@ -76,16 +66,17 @@
     cursor: inherit;
   }
 
-  .camera {
+  .primary {
+    --icon-size: 2rem;
     min-width: 4.25rem;
     min-height: 4.25rem;
-    background: var(--accent);
-    color: #fff;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
   }
 
-  .camera.prominent {
-    padding: 0 1.4rem;
+  .prominent {
+    --icon-size: 1.75rem;
+    gap: 0.625rem;
+    min-height: 4rem;
+    padding: 0 clamp(1rem, 5vw, 1.5rem);
   }
 
   label:has(:focus-visible) {

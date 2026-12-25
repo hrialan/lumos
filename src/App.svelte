@@ -4,6 +4,8 @@
   import { toast } from "./lib/toast.svelte.ts";
   import Album from "./screens/Album.svelte";
   import Albums from "./screens/Albums.svelte";
+  import Help from "./screens/Help.svelte";
+  import Intro from "./screens/Intro.svelte";
   import Photo from "./screens/Photo.svelte";
   import Photos from "./screens/Photos.svelte";
   import Search from "./screens/Search.svelte";
@@ -17,7 +19,9 @@
   <!-- The Photos screen explains the problem. -->
   <Photos />
 {:else if library.status === "ready"}
-  {#if route.screen === "albums"}
+  {#if route.screen === "intro" || library.needsIntro}
+    <Intro step={route.screen === "intro" ? route.step : ""} />
+  {:else if route.screen === "albums"}
     <Albums />
   {:else if route.screen === "album"}
     {#key route.id}<Album id={route.id} />{/key}
@@ -27,6 +31,8 @@
     <Search query={route.query} />
   {:else if route.screen === "settings"}
     <Settings />
+  {:else if route.screen === "help"}
+    <Help />
   {:else}
     <Photos />
   {/if}
@@ -40,34 +46,23 @@
   :global(.screen) {
     display: grid;
     align-content: start;
-    gap: 1.25rem;
+    gap: 0.875rem;
     width: min(100%, 64rem);
     min-height: 100dvh;
     margin: 0 auto;
-    padding: calc(1rem + env(safe-area-inset-top)) 1rem
-      calc(var(--bar-height) + 1.5rem + env(safe-area-inset-bottom));
+    padding: calc(0.75rem + env(safe-area-inset-top)) var(--gutter)
+      calc(1.5rem + env(safe-area-inset-bottom));
   }
 
-  /* Within reach of the thumb. */
-  :global(.bar) {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-evenly;
-    min-height: var(--bar-height);
-    padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--edge);
-    background: var(--paper);
+  :global(.screen.with-bar) {
+    padding-bottom: calc(var(--bar-height) + var(--bar-bottom) + 1.25rem);
   }
 
   .toast {
     position: fixed;
     z-index: 2;
     right: 1rem;
-    bottom: calc(var(--bar-height) + 1rem + env(safe-area-inset-bottom));
+    bottom: calc(var(--bar-height) + var(--bar-bottom) + 1rem);
     left: 1rem;
     display: grid;
     justify-items: center;
