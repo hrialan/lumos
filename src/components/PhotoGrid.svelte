@@ -1,41 +1,27 @@
 <script lang="ts">
   import type { Photo } from "../lib/db.ts";
-  import {
-    formatDateTime,
-    formatRemaining,
-    formatRemainingInWords,
-  } from "../lib/format.ts";
+  import { describePhoto } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
-  import { DAY } from "../lib/retention.ts";
   import { photoHref, type PhotoList } from "../lib/router.svelte.ts";
-  import Icon from "./Icon.svelte";
   import Thumbnail from "./Thumbnail.svelte";
+  import TimeBadge from "./TimeBadge.svelte";
 
+  // The photos of an album or of a search. Wall.svelte shows the quick photos.
   let { photos, list }: { photos: Photo[]; list: PhotoList } = $props();
-
-  function describe(photo: Photo): string {
-    return [
-      `Photo du ${formatDateTime(photo.takenAt)}`,
-      `s’efface dans ${formatRemainingInWords(library.deadline(photo), library.now)}`,
-      photo.note,
-    ]
-      .filter(Boolean)
-      .join(", ");
-  }
 </script>
 
-<ul>
+<ul class={list.kind}>
   {#each photos as photo (photo.id)}
     {const deadline = $derived(library.deadline(photo))}
     <li>
-      <a href={photoHref(list, photo.id)} aria-label={describe(photo)}>
+      <a
+        href={photoHref(list, photo.id)}
+        aria-label={describePhoto(photo, deadline, library.now)}
+      >
         <Thumbnail bytes={photo.thumb} />
         <!-- In an album, every photo shares the date shown in the header. -->
         {#if list.kind !== "album"}
-          <span class={["badge", { soon: deadline - library.now < DAY }]}>
-            <Icon name="timer" />
-            {formatRemaining(deadline, library.now)}
-          </span>
+          <TimeBadge expiresAt={deadline} inAlbum={photo.albumId !== null} />
         {/if}
       </a>
       {#if list.kind === "search"}
@@ -60,6 +46,25 @@
     list-style: none;
   }
 
+  /* Edge to edge, like the wall. */
+  .album {
+    gap: 2px;
+    margin-top: 2px;
+  }
+
+  .album a {
+    border-radius: 0;
+  }
+
+  .album a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .album p {
+    padding: 0 0.625rem 0.25rem;
+    color: var(--ink);
+  }
+
   a {
     position: relative;
     display: block;
@@ -67,27 +72,6 @@
     overflow: hidden;
     border-radius: var(--radius);
     background: var(--fill);
-  }
-
-  .badge {
-    --icon-size: 0.85rem;
-    --icon-stroke: 2.4;
-    position: absolute;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.2rem 0.5rem 0.2rem 0.4rem;
-    border-radius: 999px;
-    background: rgb(20 20 22 / 78%);
-    color: #fff;
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-
-  .badge.soon {
-    background: var(--accent);
   }
 
   p {

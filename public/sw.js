@@ -6,16 +6,19 @@
 //
 // To release: increment the number in CACHE. Settings shows it.
 // When adding a file to the app, list it in ASSETS (a test checks the list).
-const CACHE = "lumos-v4";
+const CACHE = "lumos-v5";
 const ASSETS = [
   "./",
   "./app.js",
   "./style.css",
   "./manifest.webmanifest",
   "./logo.svg",
+  "./flat-day.webp",
+  "./flat-night.webp",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",
+  "./icon-maskable-512.png",
 ];
 const NETWORK_TIMEOUT = 1000;
 

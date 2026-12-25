@@ -1,10 +1,12 @@
 <script lang="ts">
   import Feature from "../components/Feature.svelte";
+  import Flat from "../components/Flat.svelte";
   import Icon, { type IconName } from "../components/Icon.svelte";
   import Illustration from "../components/Illustration.svelte";
   import { privacyStatement } from "../components/PrivacyNote.svelte";
+  import { formatRemainingInWords } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
-  import { deviceName, introSteps, mobileSystem } from "../lib/platform.ts";
+  import { introSteps, mobileSystem } from "../lib/platform.ts";
   import { router } from "../lib/router.svelte.ts";
 
   let { step }: { step: string } = $props();
@@ -45,55 +47,59 @@
 
 <main>
   {#if current === "concept"}
-    <div class="hero"><Illustration name="concept" /></div>
+    <Flat />
     <div class="text">
       <h1>Des photos qui s’effacent toutes seules</h1>
       <p class="muted">
-        Une place de parking, un code, un état des lieux : photographie-les avec
-        Lumos. Elles disparaissent à la date prévue et ta galerie reste propre.
+        Une place de parking, un casier, un code&nbsp;: tu en as besoin quelques
+        jours{ios
+          ? ", pas dans ta galerie pour toujours"
+          : ". Lumos efface ensuite la photo pour toi"}.
       </p>
     </div>
   {:else if current === "privacy"}
-    <div class="hero private"><Illustration name="privacy" /></div>
+    <div class="hero"><Illustration name="privacy" /></div>
     <div class="text">
-      <h1>Tes photos restent sur ton {deviceName}</h1>
+      <h1>{privacyStatement}</h1>
       <Feature
         icon="offline"
-        tone="neutral"
-        title="Rien n’est envoyé"
-        text="Lumos n’a pas de serveur pour recevoir tes photos."
+        title="Lumos ne les envoie nulle part"
+        text="L’app n’a pas de serveur pour recevoir tes photos."
       />
       <Feature
         icon="person"
-        tone="neutral"
-        title="Aucun compte, aucun suivi"
-        text="Ni inscription, ni publicité, ni statistiques."
+        title="Ni compte, ni publicité"
+        text="Lumos ne mesure pas ce que tu fais."
       />
-      <Feature
-        icon="photos"
-        tone="neutral"
-        title="Séparé de ta galerie"
-        text="Les photos prises dans Lumos n’y apparaissent pas."
-      />
+      {#if ios}
+        <Feature
+          icon="photos"
+          title="Hors de ta galerie"
+          text="Les photos prises dans Lumos n’y apparaissent pas."
+        />
+      {/if}
     </div>
   {:else if current === "install"}
     <div class="text top">
       <img src="logo.svg" alt="" width="72" height="72" />
       <h1>Ajoute Lumos à ton écran d’accueil</h1>
       <p class="muted">
-        Elle s’ouvre alors comme une vraie app, même sans réseau.
+        Fais-le avant ta première photo.
+        {ios
+          ? "Dans Safari, tes photos peuvent être effacées si tu n’ouvres pas Lumos pendant 7\u00a0jours."
+          : "Lumos s’ouvrira en plein écran, même sans réseau."}
       </p>
       <ol>
         {#if ios}
           {@render instruction(
             "share",
             "Touche Partager",
-            "Dans la barre de Safari ou son menu « ··· ».",
+            "Dans la barre de Safari ou son menu «\u00a0···\u00a0».",
           )}
           {@render instruction(
             "install",
             "Sur l’écran d’accueil",
-            "Fais défiler la liste pour le trouver.",
+            "Fais défiler la liste pour trouver ce bouton.",
           )}
           {@render instruction(
             "plus",
@@ -103,7 +109,7 @@
         {:else}
           {@render instruction(
             "menu",
-            "Ouvre le menu « ⋮ »",
+            "Ouvre le menu «\u00a0⋮\u00a0»",
             "Dans la barre du navigateur.",
           )}
           {@render instruction(
@@ -114,9 +120,8 @@
         {/if}
       </ol>
       <p class="muted small">
-        Fais-le avant ta première photo : l’app installée a son propre stockage
-        et ne reprend pas les photos prises dans
-        {ios ? "Safari" : "le navigateur"}.
+        Les photos déjà prises dans {ios ? "Safari" : "le navigateur"} ne seront pas
+        dans l’app installée.
       </p>
     </div>
   {:else}
@@ -126,23 +131,22 @@
       <Feature
         icon="camera"
         title="Photo rapide"
-        text="Pour retenir un détail quelques jours."
+        text={`Pour une place de parking, un casier ou un code. Elle s’efface après ${formatRemainingInWords(library.quickDuration, 0)}.`}
       />
       <Feature
         icon="albums"
         title="Album"
-        text="Pour un état des lieux ou une location, jusqu’à un an."
+        text="Pour un état des lieux ou une location. Toutes ses photos s’effacent ensemble, après un an au plus."
       />
       <Feature
-        icon="timer"
-        title="Tout s’efface"
-        text="À la date choisie, sans rien faire. Partage avant ce que tu veux garder."
+        icon="share"
+        title="Garder une photo"
+        text="Partage-la avant la fin pour l’enregistrer ailleurs."
       />
       <Feature
         icon="lock"
-        tone="privacy"
         title={privacyStatement}
-        text="Rien n’est envoyé, à personne."
+        text="Lumos ne les envoie nulle part."
       />
     </div>
   {/if}
@@ -176,24 +180,24 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    background: var(--surface);
+    background: var(--paper);
+  }
+
+  main > :global(.flat) {
+    height: min(48dvh, 100vw, 25.6rem);
+    margin-top: env(safe-area-inset-top);
   }
 
   .hero {
     display: grid;
     place-items: center;
-    height: min(48dvh, 25.6rem);
+    height: min(36dvh, 18.75rem);
     padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1rem;
-    background: var(--paper);
+    background: var(--fill);
   }
 
   .hero :global(svg) {
     height: 100%;
-  }
-
-  .hero.private {
-    height: min(36dvh, 18.75rem);
-    background: var(--privacy-soft);
   }
 
   .text {
@@ -230,7 +234,7 @@
     gap: 1rem;
     padding: 1rem;
     border-radius: 1.1rem;
-    background: var(--paper);
+    background: var(--fill);
   }
 
   li strong,
@@ -246,8 +250,7 @@
     width: 3rem;
     height: 3rem;
     border-radius: 0.875rem;
-    background: var(--surface);
-    color: #0066cc; /* like the buttons to look for */
+    background: var(--paper);
   }
 
   .next {
@@ -278,13 +281,6 @@
 
   .link {
     background: none;
-    color: var(--accent-text);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .tile {
-      color: #4da3ff;
-    }
   }
 
   @media (min-width: 40rem) {
@@ -293,12 +289,8 @@
       min-height: 0;
       margin: max(1rem, 50dvh - 23rem) auto;
       overflow: hidden;
+      border: 1px solid var(--edge);
       border-radius: 1.75rem;
-    }
-
-    /* The page around the introduction already has the paper colour. */
-    .hero:not(.private) {
-      background: var(--fill);
     }
   }
 </style>

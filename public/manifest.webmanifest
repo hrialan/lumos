@@ -1,14 +1,16 @@
 {
-  "name":"Lumos – Photos éphémères",
+  "name":"Lumos : des photos qui s’effacent toutes seules",
   "short_name":"Lumos",
+  "description":"Prends en photo une place de parking, un casier ou un code. Lumos efface la photo après 3 jours, ou après la durée que tu choisis. Tes photos restent sur ton appareil, sans compte.",
   "lang":"fr",
   "start_url":"./",
   "scope":"./",
   "display":"standalone",
-  "theme_color":"#f2f2f7",
-  "background_color":"#f2f2f7",
+  "theme_color":"#ffffff",
+  "background_color":"#ffffff",
   "icons":[
-    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
-    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ]
 }

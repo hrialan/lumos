@@ -7,12 +7,20 @@
   let {
     title,
     onclose,
+    media,
     children,
-  }: { title: string; onclose: () => void; children: Snippet } = $props();
+  }: {
+    title: string;
+    onclose: () => void;
+    /** Shown above the title. */
+    media?: Snippet;
+    children: Snippet;
+  } = $props();
 
   const titleId = $props.id();
   const open: Attachment<HTMLDialogElement> = (dialog) => {
     const opener = document.activeElement;
+    toast.clear(); // an earlier message is not about this sheet
     dialog.showModal();
     return () => {
       dialog.close();
@@ -26,6 +34,8 @@
   {@attach open}
   aria-labelledby={titleId}
   oncancel={(event) => {
+    // The cancellation of a file input bubbles up to here.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     onclose();
   }}
@@ -34,6 +44,7 @@
   }}
 >
   <div class="content">
+    {@render media?.()}
     <header>
       <!-- Otherwise the close button opens with a focus ring. -->
       <!-- svelte-ignore a11y_autofocus -->
@@ -61,13 +72,10 @@
     color: var(--ink);
   }
 
-  /* Lighter than the screen it covers, which is black. */
+  /* The backdrop alone does not separate two dark surfaces. */
   @media (prefers-color-scheme: dark) {
     dialog {
-      --paper: #1c1c1e;
-      --surface: #2c2c2e;
-      --fill: #38383a;
-      --edge: #48484a;
+      box-shadow: 0 0 0 1px var(--edge);
     }
   }
 

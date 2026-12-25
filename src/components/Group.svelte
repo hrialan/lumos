@@ -40,6 +40,6 @@
   div {
     overflow: hidden;
     border-radius: var(--radius-group);
-    background: var(--surface);
+    background: var(--fill);
   }
 </style>

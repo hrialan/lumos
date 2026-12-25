@@ -1,20 +1,25 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import type { Attachment } from "svelte/attachments";
+  import { prefersReducedMotion } from "svelte/motion";
   import BackLink from "../components/BackLink.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
-  import DurationPicker from "../components/DurationPicker.svelte";
+  import DurationSwitch from "../components/DurationSwitch.svelte";
   import Empty from "../components/Empty.svelte";
   import Icon from "../components/Icon.svelte";
   import Sheet from "../components/Sheet.svelte";
+  import Thumbnail from "../components/Thumbnail.svelte";
   import type { Photo } from "../lib/db.ts";
+  import { eraseImage } from "../lib/erase.ts";
   import { photoFileName, send, toFile } from "../lib/export.ts";
   import {
+    describePhoto,
+    formatCountdown,
     formatDateTime,
     formatMoment,
-    formatRemainingInWords,
   } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
-  import { QUICK_DURATIONS } from "../lib/retention.ts";
+  import { isSoon } from "../lib/retention.ts";
   import {
     listHref,
     photoHref,
@@ -27,19 +32,28 @@
 
   const photo = $derived(library.photo(id));
   const album = $derived(library.album(photo?.albumId ?? null));
-  const ids = $derived(library.list(list).map((item) => item.id));
-  const index = $derived(ids.indexOf(id));
-  const previous = $derived(index > 0 ? ids[index - 1] : undefined);
-  const next = $derived(index >= 0 ? ids[index + 1] : undefined);
+  const deadline = $derived(photo ? library.deadline(photo) : 0);
+  const photos = $derived(library.list(list));
+  const index = $derived(photos.findIndex((item) => item.id === id));
+  const previous = $derived(photos[index - 1]);
+  const next = $derived(index >= 0 ? photos[index + 1] : undefined);
+  /** The strip under the photo: at most this many on each side. */
+  const REACH = 10;
+  const strip = $derived(
+    photos.length > 1 && index >= 0
+      ? photos.slice(Math.max(0, index - REACH), index + REACH + 1)
+      : [],
+  );
 
   let file = $state.raw<File | null>(null);
   let url = $state("");
   let unreadable = $state(false);
   let zoomed = $state(false);
   let frame = $state<HTMLElement>();
-  let sheet = $state<"note" | "move" | "duration" | "delete" | null>(null);
+  let image = $state<HTMLImageElement>();
+  let erasing = $state(false);
+  let sheet = $state<"note" | "move" | "delete" | null>(null);
   let note = $state("");
-  let duration = $state(0);
   let touchStart: { x: number; y: number } | null = null;
   const close = () => (sheet = null);
 
@@ -85,9 +99,22 @@
     );
   }
 
-  function go(target: string | undefined) {
-    if (target) router.replace(photoHref(list, target));
+  function go(target: Photo | undefined) {
+    if (target) router.replace(photoHref(list, target.id));
   }
+
+  function describe(item: Photo): string {
+    const label = describePhoto(item, library.deadline(item), library.now);
+    if (item === previous) return `Photo précédente, ${label}`;
+    return item === next ? `Photo suivante, ${label}` : label;
+  }
+
+  /** Brings the current photo to the middle of the strip. */
+  const centre: Attachment<HTMLElement> = (item) => {
+    const bar = item.closest("nav");
+    if (!bar) return;
+    bar.scrollLeft = item.offsetLeft - (bar.clientWidth - item.offsetWidth) / 2;
+  };
 
   function backToList() {
     router.replace(listHref(list));
@@ -98,33 +125,33 @@
     sheet = "note";
   }
 
-  function openDuration(current: Photo) {
-    duration = (current.expiresAt ?? 0) - current.addedAt;
-    sheet = "duration";
-  }
-
   async function saveNote(event: SubmitEvent) {
     event.preventDefault();
     if (await library.setNote(id, note)) close();
-  }
-
-  async function saveDuration(event: SubmitEvent) {
-    event.preventDefault();
-    if (await library.setPhotoDuration(id, duration)) close();
   }
 
   async function move(albumId: string | null) {
     close();
     if (await library.movePhoto(id, albumId)) {
       const name = library.album(albumId)?.name ?? "Photos rapides";
-      toast.show(`Photo déplacée dans « ${name} ».`);
+      toast.show(`Photo déplacée dans «\u00a0${name}\u00a0».`);
       backToList();
     }
   }
 
+  /** The photo leaves the screen first, and comes back if it was not deleted. */
   async function remove() {
     close();
-    if (await library.deletePhoto(id)) backToList();
+    erasing = true;
+    let restore = () => {};
+    if (image && frame && !prefersReducedMotion.current) {
+      zoomed = false;
+      await tick();
+      restore = await eraseImage(image, frame);
+    }
+    if (await library.deletePhoto(id)) return backToList();
+    restore();
+    erasing = false;
   }
 
   async function share() {
@@ -137,7 +164,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (sheet || zoomed) return;
+    if (sheet || zoomed || erasing) return;
     if (event.key === "ArrowLeft") go(previous);
     if (event.key === "ArrowRight") go(next);
   }
@@ -166,18 +193,20 @@
 <svelte:window {onkeydown} />
 
 {#if photo}
-  <main>
+  <main inert={erasing}>
     <h1 class="visually-hidden">Photo du {formatDateTime(photo.takenAt)}</h1>
     <div class="top">
       <BackLink href={listHref(list)} label="Fermer la photo" />
-      <p>
-        <strong>{formatMoment(photo.takenAt, library.now)}</strong>
-        <span class="muted">
-          S’efface dans
-          {formatRemainingInWords(library.deadline(photo), library.now)}
-        </span>
-        {#if album}<span class="muted album">{album.name}</span>{/if}
-      </p>
+      <div class="title">
+        <button
+          class={{ missing: !photo.note }}
+          onclick={() => openNote(photo)}
+        >
+          <span>{photo.note || "Ajouter une note"}</span>
+          <Icon name="edit" />
+        </button>
+        <p class="muted">Prise {formatMoment(photo.takenAt, library.now)}</p>
+      </div>
       <button
         class="icon-button"
         aria-label="Zoom"
@@ -189,7 +218,7 @@
       </button>
     </div>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- Touch shortcuts for the buttons that surround the image. -->
+    <!-- Touch shortcuts for the links of the strip and the zoom button. -->
     <div
       class={["image", { zoomed }]}
       bind:this={frame}
@@ -198,9 +227,10 @@
       {ontouchend}
     >
       {#if unreadable}
-        <p role="alert">Impossible de lire cette photo.</p>
+        <p role="alert">Impossible d’afficher cette photo.</p>
       {:else if url}
         <img
+          bind:this={image}
           src={url}
           alt={photo.note || "Photo sans note"}
           onerror={() => (unreadable = true)}
@@ -208,28 +238,54 @@
       {/if}
     </div>
     <div class="details">
-      <div class="neighbours">
-        <button
-          class="icon-button"
-          aria-label="Photo précédente"
-          disabled={!previous}
-          onclick={() => go(previous)}
-        >
-          <Icon name="previous" />
-        </button>
-        <button class="note" onclick={() => openNote(photo)}>
-          <Icon name="edit" />
-          <span>{photo.note || "Ajouter une note"}</span>
-        </button>
-        <button
-          class="icon-button"
-          aria-label="Photo suivante"
-          disabled={!next}
-          onclick={() => go(next)}
-        >
-          <Icon name="next" />
-        </button>
-      </div>
+      {#if strip.length}
+        <nav aria-label="Photos voisines">
+          {#each strip as item (item.id)}
+            {const current = $derived(item.id === id)}
+            <a
+              href={photoHref(list, item.id)}
+              aria-label={describe(item)}
+              aria-current={current ? "true" : undefined}
+              {@attach current && centre}
+              onclick={(event) => {
+                event.preventDefault();
+                go(item);
+              }}
+            >
+              <Thumbnail bytes={item.thumb} />
+            </a>
+          {/each}
+        </nav>
+      {/if}
+      <p class="remaining">
+        <span>
+          S’efface dans
+          <span class="muted date">{formatMoment(deadline, library.now)}</span>
+        </span>
+        <b class={{ soon: isSoon(deadline, library.now, !!album) }}>
+          {formatCountdown(deadline, library.now)}
+        </b>
+      </p>
+      {#if album}
+        <p class="album">
+          <Icon name="albums" />
+          <span>
+            <strong>{album.name}</strong>
+            <span class="muted">Elle s’efface avec l’album.</span>
+          </span>
+        </p>
+      {:else}
+        <div class="duration">
+          <span>Durée</span>
+          <DurationSwitch
+            label="Durée"
+            value={deadline - photo.addedAt}
+            start={photo.addedAt}
+            now={library.now}
+            onselect={(duration) => library.setPhotoDuration(id, duration)}
+          />
+        </div>
+      {/if}
       <div class="tools">
         <button disabled={!file} onclick={share}>
           <Icon name="share" /> Partager
@@ -237,10 +293,7 @@
         <button onclick={() => (sheet = "move")}>
           <Icon name="folder" /> Déplacer
         </button>
-        <button disabled={!!photo.albumId} onclick={() => openDuration(photo)}>
-          <Icon name="timer" /> Durée
-        </button>
-        <button class="danger" onclick={() => (sheet = "delete")}>
+        <button onclick={() => (sheet = "delete")}>
           <Icon name="trash" /> Supprimer
         </button>
       </div>
@@ -276,22 +329,9 @@
         {/if}
       {/each}
     </Sheet>
-  {:else if sheet === "duration"}
-    <Sheet title="Durée de conservation" onclose={close}>
-      <form class="stack" onsubmit={saveDuration}>
-        <DurationPicker
-          legend="Depuis l’ajout de la photo"
-          durations={QUICK_DURATIONS}
-          start={photo.addedAt}
-          now={library.now}
-          bind:value={duration}
-        />
-        <button class="button primary">Enregistrer</button>
-      </form>
-    </Sheet>
   {:else if sheet === "delete"}
     <ConfirmDelete
-      title="Supprimer la photo ?"
+      title="Supprimer la photo&nbsp;?"
       message="Elle sera définitivement supprimée de Lumos."
       onconfirm={remove}
       onclose={close}
@@ -300,7 +340,7 @@
 {:else}
   <main class="gone">
     <Empty title="Cette photo n’existe plus">
-      <p>Elle a expiré ou a été supprimée.</p>
+      <p>Elle s’est effacée ou tu l’as supprimée.</p>
       <a class="button" href={listHref(list)}>Retour</a>
     </Empty>
   </main>
@@ -308,19 +348,11 @@
 
 <style>
   main {
-    /* Always dark, so that the photo stands out. */
-    --surface: #1c1c1e;
-    --ink: #f5f5f7;
-    --muted: #a1a1a8;
-    --fill: #48484a;
-    --accent-text: #ff8f66;
-    --danger: #ff8f86;
     position: fixed;
     inset: 0;
     display: grid;
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-    background: #000;
-    color: var(--ink);
+    background: var(--paper);
   }
 
   main.gone {
@@ -335,35 +367,66 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.75rem;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
   }
 
-  .top p {
+  .title {
     min-width: 0;
     font-size: 0.875rem;
     text-align: center;
   }
 
-  .top strong,
-  .top .muted {
-    display: block;
+  .title button,
+  .tools button {
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 
-  .album {
+  .title button {
+    --icon-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    position: relative;
+    max-width: 100%;
+    padding: 0 0.25rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* A comfortable target, that extends over the date. */
+  .title button::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem 0 -1.25rem;
+  }
+
+  .title button > :global(svg) {
+    color: var(--muted);
+  }
+
+  .title .missing {
+    color: var(--muted);
+  }
+
+  /* A longer note is read in full in its sheet. */
+  .title button span {
+    display: -webkit-box;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .top strong {
-    font-size: 1rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   [aria-pressed="true"] {
-    background: var(--fill);
+    background: var(--action);
+    color: var(--on-action);
   }
 
   .image {
+    position: relative;
     display: grid;
     overflow: hidden;
   }
@@ -390,67 +453,151 @@
 
   .details {
     display: grid;
-    gap: 0.625rem;
+    gap: 0.75rem;
     width: min(100%, 40rem);
-    max-height: 50dvh;
+    max-height: 55dvh;
     margin: 0 auto;
-    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    padding: 2px 0 max(0.5rem, env(safe-area-inset-bottom));
     overflow: auto;
   }
 
-  .neighbours {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
+  .details > :not(nav) {
+    margin-inline: 1.25rem;
   }
 
-  .note,
-  .tools button {
-    border: 0;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  .note {
-    --icon-size: 1.25rem;
+  nav {
+    position: relative;
     display: flex;
-    align-items: safe center;
-    gap: 0.6rem;
-    min-height: 3rem;
-    max-height: 30dvh; /* a long note scrolls, the tools stay in view */
-    overflow: auto;
-    padding: 0.6rem 1rem;
-    border-radius: 0.875rem;
-    background: var(--surface);
-    text-align: left;
-    white-space: pre-line;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  nav a {
+    flex: none;
+    width: 2.75rem;
+    height: 3.25rem;
+    opacity: 0.62;
+  }
+
+  nav a:first-child {
+    margin-left: auto;
+  }
+
+  nav a:last-child {
+    margin-right: auto;
+  }
+
+  nav a[aria-current] {
+    width: 3.5rem;
+    margin-inline: 0.375rem;
+    opacity: 1;
+  }
+
+  nav a:focus-visible {
+    outline-offset: -3px;
+    opacity: 1;
+  }
+
+  .remaining {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-weight: 600;
+  }
+
+  .date {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .date::first-letter {
+    text-transform: uppercase;
+  }
+
+  b {
+    flex: none;
+    padding: 0.05em 0.35em 0.1em;
+    border-radius: 0.4em;
+    background: var(--fill);
+    font-size: 2rem;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  b.soon {
+    background: var(--soon);
+    color: var(--on-soon);
+  }
+
+  .album {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .album strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .album .muted {
+    font-size: 0.9375rem;
+  }
+
+  .duration {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    font-weight: 600;
   }
 
   .tools {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .tools button {
-    --icon-size: 1.55rem;
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 0.3rem;
-    min-height: 3.75rem;
+    gap: 0.2rem;
+    min-height: 3.5rem;
     padding: 0;
     font-size: 0.8125rem;
-  }
-
-  .tools .danger {
-    color: var(--danger);
+    font-weight: 600;
   }
 
   .tools button:disabled {
     opacity: 0.45;
     cursor: default;
+  }
+
+  /* A phone on its side: the photo keeps the full height. */
+  @media (orientation: landscape) and (max-height: 30rem) {
+    main {
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(22rem, 50%);
+    }
+
+    .image {
+      grid-area: 1 / 1 / -1 / 2;
+    }
+
+    .top {
+      grid-area: 1 / 2;
+    }
+
+    .details {
+      max-height: none;
+      align-content: start;
+    }
   }
 </style>

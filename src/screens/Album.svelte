@@ -4,11 +4,13 @@
   import BackLink from "../components/BackLink.svelte";
   import BottomBar from "../components/BottomBar.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
+  import Countdown from "../components/Countdown.svelte";
+  import Cover from "../components/Cover.svelte";
   import Empty from "../components/Empty.svelte";
   import ExportSheet from "../components/ExportSheet.svelte";
   import Icon from "../components/Icon.svelte";
   import PhotoGrid from "../components/PhotoGrid.svelte";
-  import { formatDate, plural } from "../lib/format.ts";
+  import { formatDay, plural } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { router } from "../lib/router.svelte.ts";
 
@@ -17,8 +19,9 @@
   const album = $derived(library.album(id));
   const photos = $derived(library.list({ kind: "album", id }));
   let sheet = $state<"edit" | "export" | "delete" | null>(null);
-  let justTaken = $state(false);
   const close = () => (sheet = null);
+  const [cover] = $derived(photos);
+  const day = $derived(formatDay(album?.expiresAt ?? 0, library.now));
 
   async function remove() {
     close();
@@ -26,14 +29,13 @@
   }
 
   function showLast() {
-    justTaken = true;
     // The new photo is the last one: keep it in view during an inventory.
     requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight));
   }
 </script>
 
 {#if album}
-  <main class="screen with-bar">
+  <main class="screen bleed with-bar">
     <header>
       <BackLink href="#/albums" label="Retour aux albums" />
       <button
@@ -43,28 +45,39 @@
       >
         <Icon name="more" />
       </button>
-      <h1>{album.name}</h1>
-      <p class="muted small">
-        {plural(photos.length, "photo")} · s’efface le
-        {formatDate(album.expiresAt)}
-      </p>
     </header>
+    <div class={["cover", { empty: !cover }]}>
+      {#if cover}<Cover photo={cover} />{/if}
+      <Countdown expiresAt={album.expiresAt} inAlbum plain={!cover}>
+        <h1>{album.name}</h1>
+        {#if photos.length > 1}
+          <p>Les {plural(photos.length, "photo")} s’effaceront le {day}</p>
+        {:else if cover}
+          <p>{plural(1, "photo")}, s’effacera le {day}</p>
+        {/if}
+      </Countdown>
+    </div>
     {#if photos.length}
       <PhotoGrid {photos} list={{ kind: "album", id }} />
     {:else}
-      <Empty illustration="empty-album" title="Album vide">
-        <p>Prends la première photo : elle s’effacera avec l’album.</p>
+      <Empty title="Aucune photo dans cet album">
+        <p>Toutes ses photos s’effaceront ensemble, le {day}.</p>
       </Empty>
     {/if}
   </main>
 
   <BottomBar>
-    <AddButton source="import" albumId={id} label="Importer des photos" />
+    <AddButton
+      source="import"
+      icon="plus"
+      albumId={id}
+      label="Importer des photos"
+    />
     <AddButton
       source="camera"
       albumId={id}
-      label={justTaken ? "Photo suivante" : "Prendre une photo"}
-      prominent
+      label={photos.length ? "Encore une photo" : "Prendre une photo"}
+      look="wide"
       onadded={showLast}
     />
     <button
@@ -83,10 +96,10 @@
     <ExportSheet {album} onclose={close} />
   {:else if sheet === "delete"}
     <ConfirmDelete
-      title="Supprimer l’album ?"
+      title="Supprimer l’album&nbsp;?"
       message={photos.length
-        ? `« ${album.name} » et ${plural(photos.length, "photo")} seront définitivement supprimés.`
-        : `« ${album.name} » sera définitivement supprimé.`}
+        ? `«\u00a0${album.name}\u00a0» et ${plural(photos.length, "photo")} seront définitivement supprimés.`
+        : `«\u00a0${album.name}\u00a0» sera définitivement supprimé.`}
       onconfirm={remove}
       onclose={close}
     />
@@ -94,27 +107,57 @@
 {:else}
   <main class="screen">
     <Empty title="Cet album n’existe plus">
-      <p>Il a expiré ou a été supprimé.</p>
+      <p>Il s’est effacé ou tu l’as supprimé.</p>
       <a class="button" href="#/albums">Voir les albums</a>
     </Empty>
   </main>
 {/if}
 
 <style>
+  /* Stays in view above the photos. */
   header {
+    position: fixed;
+    z-index: 1;
+    top: calc(0.625rem + env(safe-area-inset-top));
+    left: 50%;
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.25rem;
+    width: min(100%, 64rem);
+    padding: 0 1rem;
+    translate: -50%;
+    pointer-events: none;
   }
 
-  h1,
-  header p {
-    flex-basis: 100%;
+  header > :global(*) {
+    background: var(--float);
+    box-shadow: var(--float-shadow);
+    pointer-events: auto;
+  }
+
+  .cover {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: min(100vw, 62dvh, 26rem);
+    overflow: hidden;
+    background: var(--fill);
+  }
+
+  .cover.empty {
+    min-height: 0;
   }
 
   h1 {
-    margin-top: 0.5rem;
+    margin-top: 0.3rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  .cover p {
+    font-size: 0.9375rem;
+    font-weight: 500;
   }
 
   .floating {
