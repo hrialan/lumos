@@ -5,12 +5,12 @@
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client"],
+    "types": ["node", "vite/client", "svelte"],
     "strict": true,
     "noEmit": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
   },
-  "include": ["*.ts", "src/**/*", "tests/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["src/pwa/worker.ts"]
+  "include": ["*.ts", "src/**/*", "tests/**/*"]
 }

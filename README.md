@@ -26,12 +26,12 @@ erDiagram
   }
 ```
 
-| Decision | Trade-off |
-| --- | --- |
-| IndexedDB v1 on the existing origin | Existing libraries survive upgrades. Storage is tied to the browser profile. |
-| Static Vite build with strict TypeScript | Source and browser checks require Node. GitHub Pages serves only static files. |
+| Decision                                           | Trade-off                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| IndexedDB v1 on the existing origin                | Existing libraries survive upgrades. Storage is tied to the browser profile.                |
+| Static Vite build with strict TypeScript           | Source and browser checks require Node. GitHub Pages serves only static files.              |
 | Verify the complete worker cache before activation | Updates use extra temporary space and the app stays on a working shell if a download fails. |
-| Promote the tested archive | The published files have the same digests as the files verified by the browser suite. |
+| Promote the tested archive                         | The published files have the same digests as the files verified by the browser suite.       |
 
 ## Development
 

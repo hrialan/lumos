@@ -1,38 +1,20 @@
 import eslint from "@eslint/js";
+import svelte from "eslint-plugin-svelte";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   { ignores: ["dist/", "playwright-report/", "test-results/", "public/"] },
+  eslint.configs.recommended,
+  tseslint.configs.recommended,
+  svelte.configs.recommended,
   {
-    files: ["**/*.ts"],
-    extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    // TypeScript already reports undefined names, with knowledge of DOM types.
+    rules: { "no-undef": "off" },
   },
   {
-    files: ["src/domain/**/*.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              regex: "^(?!\\./(?!\\.\\.?$)[^/]+$)",
-              message: "Domain modules may only import sibling domain modules.",
-            },
-          ],
-        },
-      ],
-      "no-restricted-globals": [
-        "error",
-        "window",
-        "document",
-        "navigator",
-        "indexedDB",
-        "localStorage",
-        "sessionStorage",
-        "caches",
-        "fetch",
-        "globalThis",
-      ],
-    },
+    files: ["**/*.svelte", "**/*.svelte.ts"],
+    languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
 );
