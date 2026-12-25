@@ -83,7 +83,6 @@
   .groups {
     display: grid;
     gap: 1.6rem;
-    width: min(100%, 40rem);
     margin-top: 0.5rem;
   }
 

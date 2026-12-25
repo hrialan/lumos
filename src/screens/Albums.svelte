@@ -79,6 +79,7 @@
 
   a {
     display: block;
+    height: 100%; /* same height along a row */
     overflow: hidden;
     border-radius: var(--radius-group);
     background: var(--surface);
@@ -126,5 +127,6 @@
     --icon-stroke: 2.2;
     min-height: 4rem;
     padding: 0 1.25rem;
+    white-space: nowrap;
   }
 </style>

@@ -74,7 +74,9 @@ test.describe("service worker", () => {
     await page.goto(release.url);
     await completeIntro(page);
     await page.goto(`${release.url}#/settings`);
-    await expect(page.getByText("Lumos, version 3")).toBeVisible();
+    await expect(
+      page.getByText(`Lumos, version ${release.version}`),
+    ).toBeVisible();
     await release.installed(page);
     await page.goto(`${release.url}#/`);
     await takePhoto(page);
@@ -82,7 +84,7 @@ test.describe("service worker", () => {
 
     let loads = 0;
     page.on("load", () => loads++);
-    release.version = 4;
+    release.version++;
     await page.evaluate(async () => {
       const registration = await navigator.serviceWorker.ready;
       const changed = new Promise((resolve) =>
@@ -99,7 +101,9 @@ test.describe("service worker", () => {
 
     const reopened = await context.newPage();
     await reopened.goto(`${release.url}#/settings`);
-    await expect(reopened.getByText("Lumos, version 4")).toBeVisible();
+    await expect(
+      reopened.getByText(`Lumos, version ${release.version}`),
+    ).toBeVisible();
     await reopened.goto(`${release.url}#/`);
     await expect(thumbnails(reopened)).toHaveCount(2);
   });
@@ -115,7 +119,9 @@ test.describe("service worker", () => {
     await release.installed(page);
     await expect
       .poll(() => page.evaluate(() => caches.keys()))
-      .toEqual(expect.arrayContaining(["respire-v28", "lumos-v3"]));
+      .toEqual(
+        expect.arrayContaining(["respire-v28", `lumos-v${release.version}`]),
+      );
     await expect
       .poll(() => page.evaluate(async () => (await caches.keys()).length))
       .toBe(2);

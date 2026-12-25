@@ -19,8 +19,11 @@ const TYPES: Record<string, string> = {
  * published version and the state of the network.
  */
 export async function startRelease() {
+  const published = Number(
+    /"lumos-v(\d+)"/.exec(readFileSync("dist/sw.js", "utf8"))![1],
+  );
   const state = {
-    version: 3,
+    version: published,
     mode: "online" as "online" | "offline" | "stalled",
   };
   const sockets = new Set<Socket>();
@@ -38,13 +41,16 @@ export async function startRelease() {
     // A release changes the worker and the number built into the app.
     if (name === "sw.js") {
       body = Buffer.from(
-        String(body).replace('"lumos-v3"', `"lumos-v${state.version}"`),
+        String(body).replace(
+          `"lumos-v${published}"`,
+          `"lumos-v${state.version}"`,
+        ),
       );
     }
     if (name === "app.js") {
       body = Buffer.from(
         String(body).replace(
-          /Lumos, version 3\b/,
+          `Lumos, version ${published}`,
           `Lumos, version ${state.version}`,
         ),
       );

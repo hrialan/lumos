@@ -31,10 +31,16 @@
     />
   </header>
   {#if query.trim()}
-    <p class="muted" role="status">
+    <p class={["muted", { "visually-hidden": !photos.length }]} role="status">
       {photos.length ? plural(photos.length, "photo") : "Aucune photo trouvée"}
     </p>
-    <PhotoGrid {photos} list={{ kind: "search", query }} />
+    {#if photos.length}
+      <PhotoGrid {photos} list={{ kind: "search", query }} />
+    {:else}
+      <Empty title="Aucun résultat">
+        <p>Essaie un autre mot, un nom d’album ou une date.</p>
+      </Empty>
+    {/if}
   {:else}
     <Empty title="Recherche">
       <p>
@@ -53,6 +59,11 @@
   .field {
     border-color: transparent;
     background: var(--fill);
+  }
+
+  .field:focus-visible {
+    outline-width: 2px;
+    outline-offset: -2px;
   }
 
   .field::placeholder {

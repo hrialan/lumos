@@ -69,3 +69,15 @@
     {/if}
   </form>
 </Sheet>
+
+<style>
+  label {
+    display: grid;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+
+  .field {
+    font-weight: 400;
+  }
+</style>

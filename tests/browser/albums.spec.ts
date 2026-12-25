@@ -237,7 +237,10 @@ test("notes are readable under the photos of an album", async ({ page }) => {
   await thumbnails(page).last().click();
   const complete = page.getByRole("button", { name: long });
   await expect(complete).toBeVisible();
-  expect(
-    await complete.evaluate((el) => el.scrollHeight - el.clientHeight),
-  ).toBe(0);
+  // It scrolls by itself, without pushing the actions out of the screen.
+  for (const name of ["Partager", "Supprimer", "Photo précédente"]) {
+    await expect(page.getByRole("button", { name })).toBeInViewport({
+      ratio: 1,
+    });
+  }
 });

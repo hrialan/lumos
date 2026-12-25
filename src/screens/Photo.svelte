@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import BackLink from "../components/BackLink.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
   import DurationPicker from "../components/DurationPicker.svelte";
@@ -35,6 +36,7 @@
   let url = $state("");
   let unreadable = $state(false);
   let zoomed = $state(false);
+  let frame = $state<HTMLElement>();
   let sheet = $state<"note" | "move" | "duration" | "delete" | null>(null);
   let note = $state("");
   let duration = $state(0);
@@ -72,6 +74,16 @@
       if (created) URL.revokeObjectURL(created);
     };
   });
+
+  async function toggleZoom() {
+    zoomed = !zoomed;
+    await tick();
+    // From the corner, a photo with empty margins would be out of view.
+    frame?.scrollTo(
+      (frame.scrollWidth - frame.clientWidth) / 2,
+      (frame.scrollHeight - frame.clientHeight) / 2,
+    );
+  }
 
   function go(target: string | undefined) {
     if (target) router.replace(photoHref(list, target));
@@ -163,15 +175,15 @@
         <span class="muted">
           S’efface dans
           {formatRemainingInWords(library.deadline(photo), library.now)}
-          {#if album}· {album.name}{/if}
         </span>
+        {#if album}<span class="muted album">{album.name}</span>{/if}
       </p>
       <button
         class="icon-button"
         aria-label="Zoom"
         aria-pressed={zoomed}
         disabled={!url}
-        onclick={() => (zoomed = !zoomed)}
+        onclick={toggleZoom}
       >
         <Icon name="zoom" />
       </button>
@@ -180,7 +192,8 @@
     <!-- Touch shortcuts for the buttons that surround the image. -->
     <div
       class={["image", { zoomed }]}
-      ondblclick={() => (zoomed = !zoomed)}
+      bind:this={frame}
+      ondblclick={toggleZoom}
       {ontouchstart}
       {ontouchend}
     >
@@ -326,6 +339,7 @@
   }
 
   .top p {
+    min-width: 0;
     font-size: 0.875rem;
     text-align: center;
   }
@@ -333,6 +347,12 @@
   .top strong,
   .top .muted {
     display: block;
+  }
+
+  .album {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .top strong {
@@ -396,9 +416,11 @@
   .note {
     --icon-size: 1.25rem;
     display: flex;
-    align-items: center;
+    align-items: safe center;
     gap: 0.6rem;
     min-height: 3rem;
+    max-height: 30dvh; /* a long note scrolls, the tools stay in view */
+    overflow: auto;
     padding: 0.6rem 1rem;
     border-radius: 0.875rem;
     background: var(--surface);

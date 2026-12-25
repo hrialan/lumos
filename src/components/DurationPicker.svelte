@@ -72,6 +72,10 @@
     border-top: 1px solid var(--edge);
   }
 
+  label span:not(.muted) {
+    white-space: nowrap;
+  }
+
   label:has(:disabled) {
     opacity: 0.6;
   }
