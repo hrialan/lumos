@@ -55,7 +55,7 @@ jobs:
           retention-days: 14
   browser:
     needs: build
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,7 +72,7 @@ jobs:
           name: candidate
           path: verified
       - run: mv verified/dist dist
-      - run: npm exec -- playwright install --only-shell chromium firefox webkit
+      - run: npm exec -- playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run test:fixture
       - run: npm run test:browser
       - name: Verify the tested files
