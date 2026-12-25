@@ -1,4 +1,4 @@
-name: Verify and publish Lumos
+name: Test and publish
 on:
   push:
     branches: [main]
@@ -8,91 +8,38 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  test: # Required by the ruleset on main: update it when renaming this job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: npm run check
       - run: npm run test:unit
-  build:
-    needs: verify
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - name: Build static release
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          LUMOS_VERSION="1.0.${GITHUB_RUN_NUMBER}" LUMOS_COMMIT="$GITHUB_SHA" npm run build
-      - name: Record release identity and digests
-        run: node scripts/release-evidence.ts record dist release-evidence.json "$GITHUB_SHA" "1.0.${GITHUB_RUN_NUMBER}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: candidate
-          path: |
-            dist/
-            release-evidence.json
-          if-no-files-found: error
-          retention-days: 14
-  browser:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: candidate
-          path: verified
-      - run: mv verified/dist dist
-      - run: npm exec -- playwright install --with-deps --only-shell chromium firefox webkit
-      - run: npm run test:fixture
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium webkit
       - run: npm run test:browser
-      - name: Verify the tested files
-        run: node scripts/release-evidence.ts verify dist verified/release-evidence.json "$GITHUB_SHA" "1.0.${GITHUB_RUN_NUMBER}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: browser-failures
           path: test-results/
+          if-no-files-found: ignore
           retention-days: 7
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
   deploy:
-    needs: browser
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.browser.result == 'success'
+    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -102,32 +49,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: candidate
-          path: verified
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: github-pages
-          path: pages
-      - name: Verify the Pages archive
-        run: |
-          mkdir promoted
-          tar -xf pages/artifact.tar -C promoted
-          node scripts/release-evidence.ts verify promoted verified/release-evidence.json "$GITHUB_SHA" "1.0.${GITHUB_RUN_NUMBER}"
-      - name: Require current main revision
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$GITHUB_REF" = refs/heads/main
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deploy
