@@ -21,7 +21,7 @@ async function take(page: Page, note: string, duration: string, file = png) {
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("radio", { name: duration }).check();
   await sheet.getByRole("textbox", { name: "Note" }).fill(note);
-  await sheet.getByRole("button", { name: "OK" }).click();
+  await sheet.getByRole("button", { name: "Terminer" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(photo(page, note)).toHaveCount(1);
 }

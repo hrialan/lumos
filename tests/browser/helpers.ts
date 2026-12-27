@@ -56,20 +56,23 @@ export const thumbnails = (page: Page) =>
 export const firstScreen = (page: Page) =>
   page.getByRole("heading", { name: "Des photos qui s’effacent", level: 2 });
 
-/** Closes the confirmation shown after a quick photo. */
+/** Closes the confirmation shown after a photo. */
 export async function confirmPhoto(page: Page) {
-  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "Terminer" }).click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 }
 
 /** Taps the camera button and accepts a photo in the system camera. */
 export async function takePhoto(page: Page, file: Files = png) {
   const chooser = page.waitForEvent("filechooser");
-  await page.getByLabel(/(Prendre|Encore) une photo/).click();
+  // The open confirmation chains the next photo.
+  const more = page.getByLabel("Encore une photo");
+  const camera = page.getByLabel(/Prendre (une|des) photo/);
+  await ((await more.count()) ? more : camera).click();
   await (await chooser).setFiles(file as never);
 }
 
-/** Takes a photo from the Photos screen, and closes its confirmation. */
+/** Takes one photo, from the Photos screen or an album, and closes its confirmation. */
 export async function takeQuickPhoto(page: Page, file: Files = png) {
   await takePhoto(page, file);
   await confirmPhoto(page);

@@ -104,7 +104,18 @@ for (const { width, height, text = 100 } of sizes) {
       await checkEnd("photos");
       await createAlbum(page, longName);
       await check("empty-album");
-      await importPhotos(page, [jpeg, ...Array(11).fill(png)]);
+      await checkEnd("empty-album");
+      await takePhoto(page);
+      await expect(
+        page.getByRole("dialog", { name: "Photo enregistrée" }),
+      ).toBeVisible();
+      await takePhoto(page);
+      await expect(
+        page.getByRole("dialog", { name: "2 photos enregistrées" }),
+      ).toBeVisible();
+      await check("series");
+      await confirmPhoto(page);
+      await importPhotos(page, [jpeg, ...Array(9).fill(png)]);
       await expect(thumbnails(page)).toHaveCount(12);
       await check("album");
       await checkEnd("album");

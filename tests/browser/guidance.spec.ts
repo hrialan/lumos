@@ -246,9 +246,12 @@ for (const [device, userAgent, statement] of [
       await expect(await answer(/plus tôt/)).toHaveText(
         /peut effacer les données de Lumos si le stockage est presque plein\. Exporte/,
       );
+      await expect(await answer(/beaucoup de photos/)).toContainText(
+        "Encore une photo",
+      );
       await expect(await answer(/récupérer/)).toBeVisible();
       await expect(await answer(/Quelqu’un d’autre/)).toContainText("l’ouvrir");
-      await expect(await answer(/importe/)).toContainText(
+      await expect(await answer(/j’importe/)).toContainText(
         "reste dans ta galerie",
       );
       await expect(await answer(/rappel/)).toContainText("dans Lumos");

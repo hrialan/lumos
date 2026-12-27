@@ -35,8 +35,13 @@
   });
 
   let sheet = $state<"add" | "album" | null>(null);
-  let savedId = $state("");
-  const saved = $derived(library.photo(savedId));
+  /** The photos taken in a row, until they are confirmed. */
+  let series = $state<string[]>([]);
+  const saved = $derived(
+    photos
+      .filter(({ id }) => series.includes(id))
+      .sort((a, b) => a.addedAt - b.addedAt),
+  );
   const close = () => (sheet = null);
 </script>
 
@@ -101,7 +106,7 @@
     source="camera"
     look={unused ? "wide" : "round"}
     label="Prendre une photo"
-    onadded={([id]) => (savedId = id ?? "")}
+    onadded={(ids) => (series = ids)}
   />
 {/snippet}
 
@@ -128,8 +133,12 @@
 {:else if sheet === "album"}
   <AlbumForm onclose={close} />
 {/if}
-{#if saved}
-  <SavedSheet photo={saved} onclose={() => (savedId = "")} />
+{#if saved.length}
+  <SavedSheet
+    photos={saved}
+    onadded={(ids) => series.push(...ids)}
+    onclose={() => (series = [])}
+  />
 {/if}
 
 <style>

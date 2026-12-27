@@ -1,21 +1,49 @@
 <script lang="ts">
-  // Confirms a quick photo just taken: when it goes, and what can be changed.
+  // Confirms the photos just taken, and chains the next one: the system camera
+  // gives one photo each time it opens. They are already stored, so closing the
+  // sheet, or iOS discarding the page, loses nothing.
   import type { Photo } from "../lib/db.ts";
-  import { formatMoment } from "../lib/format.ts";
+  import { formatMoment, plural } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
+  import AddButton from "./AddButton.svelte";
+  import BulkImport from "./BulkImport.svelte";
   import Cover from "./Cover.svelte";
   import DurationSwitch from "./DurationSwitch.svelte";
   import Sheet from "./Sheet.svelte";
+  import Thumbnail from "./Thumbnail.svelte";
 
-  let { photo, onclose }: { photo: Photo; onclose: () => void } = $props();
+  let {
+    photos,
+    albumId = null,
+    onadded,
+    onclose,
+  }: {
+    /** The series, in the order it was taken. At least one photo. */
+    photos: Photo[];
+    /** Null for quick photos, whose duration and note can be set here. */
+    albumId?: string | null;
+    onadded: (ids: string[]) => void;
+    onclose: () => void;
+  } = $props();
+
+  const first = $derived(photos[0]!);
+  const latest = $derived(photos.at(-1)!);
+  const others = $derived(photos.slice(0, -1).reverse());
+  const duration = $derived(library.deadline(first) - first.addedAt);
 
   let note = $state("");
   let failed = false;
 
+  /** The note is only offered for a single photo. */
+  async function saveNote(): Promise<boolean> {
+    failed = !!note.trim() && !(await library.setNote(first.id, note));
+    if (!failed) note = "";
+    return !failed;
+  }
+
   /** A failure is explained in the sheet, which then keeps the text. */
   async function finish() {
-    failed = !!note.trim() && !(await library.setNote(photo.id, note));
-    if (!failed) onclose();
+    if (await saveNote()) onclose();
   }
 
   /** Also saves the note, but a failure already explained must not trap. */
@@ -23,15 +51,49 @@
     if (failed) onclose();
     else void finish();
   }
+
+  /** One choice for the whole series. */
+  async function setDuration(value: number): Promise<boolean> {
+    for (const { id } of photos) {
+      if (!(await library.setPhotoDuration(id, value))) return false;
+    }
+    return true;
+  }
+
+  async function extend(ids: string[]) {
+    if (!albumId) {
+      await saveNote();
+      // The next photos follow the duration chosen for the first.
+      if (duration !== library.quickDuration) {
+        for (const id of ids) await library.setPhotoDuration(id, duration);
+      }
+    }
+    onadded(ids);
+  }
 </script>
 
-<Sheet title="Photo enregistrée" onclose={dismiss}>
+<Sheet
+  title={photos.length > 1
+    ? plural(photos.length, "photo enregistrée", "photos enregistrées")
+    : "Photo enregistrée"}
+  onclose={dismiss}
+>
   {#snippet media()}
-    <div class="photo"><Cover {photo} /></div>
+    <div class="photo"><Cover photo={latest} /></div>
+    {#if others.length}
+      <ul aria-hidden="true">
+        {#each others as { id, thumb } (id)}
+          <li><Thumbnail bytes={thumb} /></li>
+        {/each}
+      </ul>
+    {/if}
   {/snippet}
-  <p class="muted">
-    Elle s’efface {formatMoment(library.deadline(photo), library.now)}.
-  </p>
+  {#if !albumId}
+    <p class="muted">
+      {photos.length > 1 ? "Elles s’effacent" : "Elle s’efface"}
+      {formatMoment(library.deadline(first), library.now)}.
+    </p>
+  {/if}
   <form
     class="stack"
     onsubmit={(event) => {
@@ -39,26 +101,40 @@
       void finish();
     }}
   >
-    <div class="duration">
-      <span>Durée</span>
-      <DurationSwitch
-        label="Durée"
-        value={library.deadline(photo) - photo.addedAt}
-        start={photo.addedAt}
-        now={library.now}
-        onselect={(duration) => library.setPhotoDuration(photo.id, duration)}
+    {#if !albumId}
+      <div class="duration">
+        <span>Durée</span>
+        <DurationSwitch
+          label="Durée"
+          value={duration}
+          start={first.addedAt}
+          now={library.now}
+          onselect={setDuration}
+        />
+      </div>
+      {#if photos.length === 1}
+        <input
+          class="field"
+          aria-label="Note"
+          placeholder="Ajouter une note"
+          maxlength="1000"
+          autocomplete="off"
+          bind:value={note}
+        />
+      {/if}
+    {/if}
+    <div class="next">
+      <AddButton
+        source="camera"
+        look="row"
+        {albumId}
+        label="Encore une photo"
+        onadded={extend}
       />
+      <button class="button">Terminer</button>
     </div>
-    <input
-      class="field"
-      aria-label="Note"
-      placeholder="Ajouter une note"
-      maxlength="1000"
-      autocomplete="off"
-      bind:value={note}
-    />
-    <button class="button primary">OK</button>
   </form>
+  {#if albumId}<BulkImport {albumId} onadded={onclose} />{/if}
 </Sheet>
 
 <style>
@@ -70,8 +146,39 @@
     background: var(--fill);
   }
 
+  /* The others of the series, the latest first. */
+  ul {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+
+  li {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+  }
+
   p {
     margin-top: -0.75rem;
+  }
+
+  /* Side by side, unless the text is enlarged. */
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .next > :global(.button) {
+    flex: 1 1 auto;
+    min-height: 3.5rem;
   }
 
   .duration {

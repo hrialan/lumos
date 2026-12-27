@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bulkAdvice } from "../components/BulkImport.svelte";
   import Feature from "../components/Feature.svelte";
   import Icon from "../components/Icon.svelte";
   import PrivacyNote from "../components/PrivacyNote.svelte";
@@ -8,6 +9,10 @@
   const ios = mobileSystem() === "ios";
 
   const questions = [
+    {
+      title: "Comment prendre beaucoup de photos\u00a0?",
+      answer: `Avec Lumos, l’appareil photo s’ouvre pour une photo à la fois\u00a0: touche «\u00a0Encore une photo\u00a0» pour enchaîner. Pour une longue série, ouvre un album. ${bulkAdvice}`,
+    },
     {
       title: "Pourquoi ne pas utiliser ma galerie\u00a0?",
       answer:
