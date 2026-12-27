@@ -137,7 +137,7 @@
   header {
     position: fixed;
     z-index: 1;
-    top: calc(1.125rem + env(safe-area-inset-top));
+    top: calc(1.125rem + var(--top));
     left: 50%;
     display: flex;
     justify-content: space-between;

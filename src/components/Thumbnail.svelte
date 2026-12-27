@@ -2,7 +2,8 @@
   let { bytes }: { bytes: ArrayBuffer } = $props();
 
   let url = $state("");
-  $effect(() => {
+  // Before the first render, and decoded with it: no blank frame.
+  $effect.pre(() => {
     const created = URL.createObjectURL(
       new Blob([bytes], { type: "image/jpeg" }),
     );
@@ -11,7 +12,7 @@
   });
 </script>
 
-{#if url}<img src={url} alt="" />{/if}
+{#if url}<img src={url} alt="" decoding="sync" />{/if}
 
 <style>
   img {

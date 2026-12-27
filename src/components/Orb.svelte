@@ -140,7 +140,7 @@
     --middle: #2f7bf6;
     --deep: #1a2fb0;
     --near: #3f8dfb;
-    --far: #18a9d6;
+    --far: #5fa9ff;
     --halo: #8dbcff;
     display: block;
     width: 100%;
@@ -154,7 +154,7 @@
       --middle: #3f84ff;
       --deep: #1b2a9c;
       --near: #a5dcff;
-      --far: #7ff0e0;
+      --far: #d3efff;
       --halo: #2c62e8;
     }
   }

@@ -69,7 +69,7 @@
   }
 
   .soon {
-    color: var(--soon);
+    color: var(--soon-on-photo);
   }
 
   .plain {
@@ -77,7 +77,7 @@
     color: var(--ink);
   }
 
-  /* The blue is unreadable on the paper: it goes behind the text. */
+  /* Without a photo, like the badges. */
   .plain .soon {
     margin: 0.1em 0;
     padding: 0 0.15em;

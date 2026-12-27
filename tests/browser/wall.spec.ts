@@ -80,8 +80,11 @@ test("less than a day left is highlighted", async ({ page }) => {
   await take(page, "Heure", "1 heure");
   await take(page, "Un", "1 jour");
   await take(page, "Trois", "3 jours");
-  const highlight = "rgb(127, 240, 224)";
-  await expect(photo(page, "Heure").locator("b")).toHaveCSS("color", highlight);
+  const highlight = "rgb(31, 95, 224)";
+  await expect(photo(page, "Heure").locator("b")).toHaveCSS(
+    "color",
+    "rgb(168, 209, 255)",
+  );
   await expect(photo(page, "Un").locator(".badge")).toHaveCSS(
     "background-color",
     highlight,
@@ -220,22 +223,18 @@ test("the text is readable on a white photo", async ({ page }) => {
     },
   );
   await expect(thumbnails(page).locator("img")).toHaveCount(2);
-  const statement = page.getByText("Tes photos restent sur cet appareil");
-  await expect(statement).toBeInViewport({ ratio: 1 });
-  const texts = await page
-    .locator(".countdown > *, .photo a span")
-    .evaluateAll((elements) =>
-      elements.map((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        const { color, fontSize } = getComputedStyle(element);
-        return { x, y, width, height, color, large: parseFloat(fontSize) > 24 };
-      }),
-    );
-  expect(texts).toHaveLength(4);
+  const texts = await page.locator(".countdown > *").evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const { color, fontSize } = getComputedStyle(element);
+      return { x, y, width, height, color, large: parseFloat(fontSize) > 24 };
+    }),
+  );
+  expect(texts).toHaveLength(3);
   // The background alone.
   await page.evaluate(() => {
     for (const element of document.querySelectorAll<HTMLElement>(
-      ".countdown > *, .photo a",
+      ".countdown > *",
     )) {
       element.style.visibility = "hidden";
     }

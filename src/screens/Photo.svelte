@@ -51,6 +51,8 @@
   let file = $state.raw<File | null>(null);
   let url = $state("");
   let unreadable = $state(false);
+  /** The original is on screen: until then, its thumbnail is. */
+  let shown = $state(false);
   let zoomed = $state(false);
   let frame = $state<HTMLElement>();
   let image = $state<HTMLImageElement>();
@@ -69,6 +71,7 @@
     file = null;
     url = "";
     unreadable = false;
+    shown = false;
     zoomed = false;
     library.original(wanted).then(
       (original) => {
@@ -103,7 +106,14 @@
   }
 
   function go(target: Photo | undefined) {
-    if (target) router.replace(photoHref(list, target.id));
+    if (!target) return;
+    const from = target === previous ? -1 : 1;
+    router.replace(photoHref(list, target.id));
+    if (prefersReducedMotion.current) return;
+    frame?.animate(
+      [{ transform: `translateX(${from * 3}rem)`, opacity: 0.4 }, {}],
+      { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
   }
 
   function describe(item: Photo): string {
@@ -247,6 +257,7 @@
       {ontouchstart}
       {ontouchend}
     >
+      {#if !shown && !unreadable}<Thumbnail bytes={photo.thumb} />{/if}
       {#if unreadable}
         <p role="alert">Impossible d’afficher cette photo.</p>
       {:else if url}
@@ -254,6 +265,8 @@
           bind:this={image}
           src={url}
           alt={photo.note || "Photo sans note"}
+          class={{ loading: !shown }}
+          onload={() => (shown = true)}
           onerror={() => (unreadable = true)}
         />
       {/if}
@@ -456,11 +469,16 @@
     place-self: center;
   }
 
-  .image img {
+  .image :global(img) {
+    grid-area: 1 / 1;
     width: 100%;
     height: 100%;
     min-height: 0;
     object-fit: contain;
+  }
+
+  .image .loading {
+    opacity: 0;
   }
 
   .image.zoomed {

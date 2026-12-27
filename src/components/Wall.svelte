@@ -67,7 +67,7 @@
     {#each photos as photo, index (photo.id)}
       {const size = $derived(tileSize(index, photos.length))}
       <li
-        class={["tile", size]}
+        class={["tile", size, { lead: index > 0 && index < 3 }]}
         data-id={photo.id}
         animate:flip={{ duration: still() ? 0 : 600, delay: still() ? 0 : 300 }}
         out:erase={{ still: still() }}
@@ -209,7 +209,8 @@
       grid-row: 1 / span var(--hero-rows);
     }
 
-    .half {
+    /* There is room for the next two, whatever the number of photos. */
+    .lead {
       --badge-size: 1.0625rem;
       grid-column: span 6;
       grid-row: span 6;
@@ -220,7 +221,7 @@
       grid-row: span 12;
     }
 
-    .three .half {
+    .three .lead {
       grid-column: span 12;
     }
 
@@ -240,12 +241,12 @@
       --countdown-size: 3.5rem;
     }
 
-    .half,
+    .lead,
     .wide {
       grid-row: span 7;
     }
 
-    .three .half {
+    .three .lead {
       grid-column: span 6;
     }
   }

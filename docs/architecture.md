@@ -21,19 +21,19 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
 ## Order of the photos
 
 - Quick photos and albums: the next to expire first. The first photo is the
-  largest, the next two are larger than the others (`tileSize`).
+  largest. Then come rows of two, and rows of three, without a hole (`tileSize`).
 - Photos of an album: in the order they were taken. Search: most recent first.
 - The time left is rounded down, so Lumos never promises more than what remains.
-  Aqua marks less than 24 hours for a quick photo, less than 3 days for an album.
+  A blue badge marks less than 24 hours for a quick photo, less than 3 days for an album.
 
 The first photo shows its original over its thumbnail, the others their thumbnail.
 An album card shows its first three photos.
 
 ## Look
 
-- Blue is the colour of the controls. Aqua (`--soon`) is kept for what is about to
-  be erased, so that it stands out. Colours are defined once, in `src/app.css`, and a
-  unit test checks their contrast in both themes.
+- Everything is blue: a badge turns to the blue of the controls when the photo is about
+  to be erased. Colours are defined once, in `src/app.css`, and a unit test checks
+  their contrast in both themes.
 - `Orb.svelte` is the drawing of the app: an orb of light, the time left around it,
   and the motes it turns into. `orb.ts` lays the motes out like sunflower seeds. On
   the first screen and in the introduction, it dissolves and comes back once per
@@ -56,7 +56,9 @@ the introduction completed, unless they set `introSeen: false` (`helpers.ts`).
 PNG icons have no rounded corners, because each system applies its own mask, and are
 opaque: iOS shows transparent pixels in black. In `icon-maskable-512.png`, the drawing
 is smaller, to stay whole in the circle that Android may cut out (80% of the width).
-`Mark.svelte` is a one-colour version for small sizes.
+The drawing is a photo of a mountain that erases itself, with the track of a skier:
+the idea of Lumos came on the slopes. `Mark.svelte` is a one-colour version for small
+sizes.
 
 A phone can keep the previous icon after an update. Removing Lumos from the home
 screen to refresh it can delete its photos: export them first.

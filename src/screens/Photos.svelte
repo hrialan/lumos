@@ -59,12 +59,12 @@
     </section>
   {:else if wall}
     <div class="wall">
-      <PrivacyNote look="photo" />
       <Wall
         {photos}
         onerased={() => (erasing = photos.length > 0)}
         children={library.reminders.length ? reminders : undefined}
       />
+      <PrivacyNote />
     </div>
   {:else if unused}
     <FirstScreen />
@@ -133,7 +133,8 @@
 
 <style>
   .wall {
-    position: relative;
+    display: grid;
+    gap: var(--gap);
     padding: var(--gap);
   }
 
