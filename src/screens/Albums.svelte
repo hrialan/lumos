@@ -21,15 +21,16 @@
     <ul>
       {#each library.albums as album (album.id)}
         {const photos = $derived(library.list({ kind: "album", id: album.id }))}
-        {const [cover] = $derived(photos)}
         <li>
-          <a href={listHref({ kind: "album", id: album.id })}>
-            {#if cover}
-              <span class="cover"><Thumbnail bytes={cover.thumb} /></span>
-            {:else}
-              <span class="cover empty"><Icon name="albums" /></span>
-            {/if}
-            <Countdown expiresAt={album.expiresAt} inAlbum plain={!cover}>
+          <a class="press" href={listHref({ kind: "album", id: album.id })}>
+            <span class={["pictures", { several: photos.length > 2 }]}>
+              {#each photos.length > 2 ? photos.slice(0, 3) : photos as photo (photo.id)}
+                <span class="picture"><Thumbnail bytes={photo.thumb} /></span>
+              {:else}
+                <span class="picture none"><Icon name="albums" /></span>
+              {/each}
+            </span>
+            <Countdown expiresAt={album.expiresAt} inAlbum plain>
               <span class="name">{album.name}</span>
               <span class="count">{plural(photos.length, "photo")}</span>
             </Countdown>
@@ -71,60 +72,108 @@
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
-    gap: 2px;
+    gap: 1rem;
     margin: 0;
-    padding: 0;
+    padding: 0 0.75rem;
     list-style: none;
   }
 
   li {
     display: flex;
     flex-direction: column;
+    gap: var(--gap);
     min-width: 0;
   }
 
+  /* The photos stay bright: the text is below them. */
   a {
-    --countdown-size: min(3.25rem, 14vw);
-    position: relative;
-    display: grid;
+    display: flex;
     flex: 1;
-    align-items: end;
-    min-height: 14.75rem;
-    overflow: hidden;
+    flex-direction: column;
+    padding: var(--gap);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--card-shadow);
     text-decoration: none;
   }
 
-  a:focus-visible {
-    outline-offset: -3px;
-    box-shadow: inset 0 0 0 6px var(--paper);
+  .pictures {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+    height: 12.5rem;
+    overflow: hidden;
+    border-radius: var(--radius);
   }
 
-  .cover {
-    position: absolute;
-    inset: 0;
+  .several {
+    grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .picture {
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0.375rem;
     background: var(--fill);
   }
 
-  .empty {
-    --icon-size: 2.25rem;
+  .several .picture:first-child {
+    grid-row: span 2;
+  }
+
+  .none {
+    --icon-size: 2.5rem;
     display: grid;
-    align-items: start;
-    justify-items: end;
-    padding: 1rem;
+    place-items: center;
+    background: linear-gradient(
+      135deg,
+      var(--fill),
+      color-mix(in srgb, var(--action) 22%, var(--fill))
+    );
+    color: var(--action);
+  }
+
+  /* Name and count on the left, time on the right. */
+  a > :global(.countdown) {
+    --countdown-size: min(1.75rem, 8vw);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding: 0.75rem 0.625rem 0.5rem;
+  }
+
+  a :global(.label) {
+    grid-area: 1 / 2;
+    justify-self: end;
     color: var(--muted);
+    font-size: min(0.8125rem, 3.6vw);
+    font-weight: 500;
+  }
+
+  a :global(b) {
+    grid-area: 2 / 2;
+    justify-self: end;
   }
 
   .name {
     display: -webkit-box;
     overflow: hidden;
-    margin-top: 0.25rem;
+    font-family: var(--display);
+    font-size: min(1.25rem, 7vw);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
 
   .count {
-    font-size: 0.9375rem;
+    color: var(--muted);
+    font-size: min(0.9375rem, 5vw);
     font-weight: 500;
   }
 

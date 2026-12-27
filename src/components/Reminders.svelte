@@ -10,6 +10,6 @@
 <style>
   div {
     display: grid;
-    gap: 2px;
+    gap: var(--gap);
   }
 </style>

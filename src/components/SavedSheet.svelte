@@ -10,15 +10,22 @@
   let { photo, onclose }: { photo: Photo; onclose: () => void } = $props();
 
   let note = $state("");
+  let failed = false;
 
   /** A failure is explained in the sheet, which then keeps the text. */
   async function finish() {
-    if (note.trim() && !(await library.setNote(photo.id, note))) return;
-    onclose();
+    failed = !!note.trim() && !(await library.setNote(photo.id, note));
+    if (!failed) onclose();
+  }
+
+  /** Also saves the note, but a failure already explained must not trap. */
+  function dismiss() {
+    if (failed) onclose();
+    else void finish();
   }
 </script>
 
-<Sheet title="Photo enregistrée" onclose={finish}>
+<Sheet title="Photo enregistrée" onclose={dismiss}>
   {#snippet media()}
     <div class="photo"><Cover {photo} /></div>
   {/snippet}
@@ -59,7 +66,7 @@
     position: relative;
     height: min(16rem, 30dvh);
     overflow: hidden;
-    border-radius: 1.125rem;
+    border-radius: var(--radius-group);
     background: var(--fill);
   }
 

@@ -50,6 +50,7 @@
     display: grid;
     gap: 0.75rem;
     padding: 0.875rem 1rem;
+    border-radius: var(--radius-group);
     background: var(--fill);
   }
 
@@ -66,7 +67,7 @@
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 0.6rem;
+    border-radius: 0.75rem;
     background: var(--soon);
     color: var(--on-soon);
   }

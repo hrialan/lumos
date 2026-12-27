@@ -15,14 +15,15 @@
 <style>
   header {
     position: fixed;
-    z-index: 1;
-    top: calc(0.625rem + env(safe-area-inset-top));
+    z-index: 2; /* above the statement written on the first photo */
+    top: calc(1rem + env(safe-area-inset-top));
     right: max(1rem, 50vw - 31rem);
     display: flex;
     padding: 1px 4px;
     border-radius: 999px;
     background: var(--float);
     box-shadow: var(--float-shadow);
+    backdrop-filter: blur(20px) saturate(1.8);
   }
 
   a {

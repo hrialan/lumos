@@ -201,11 +201,11 @@ test("a search entry appears when only albums hold photos", async ({
   }
 });
 
-test("an album card shows its first photo", async ({ page }) => {
+test("an album card shows up to three photos", async ({ page }) => {
   for (const [name, files, shown] of [
     ["Vide", [], 0],
     ["Une", [png], 1],
-    ["Quatre", [png, jpeg, png, jpeg], 1],
+    ["Quatre", [png, jpeg, png, jpeg], 3],
   ] as const) {
     await createAlbum(page, name);
     if (files.length) await importPhotos(page, [...files]);

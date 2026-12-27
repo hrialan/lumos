@@ -1,6 +1,6 @@
 <script lang="ts">
+  import Chalet from "../components/Chalet.svelte";
   import Feature from "../components/Feature.svelte";
-  import Flat from "../components/Flat.svelte";
   import Icon, { type IconName } from "../components/Icon.svelte";
   import Illustration from "../components/Illustration.svelte";
   import { privacyStatement } from "../components/PrivacyNote.svelte";
@@ -47,7 +47,7 @@
 
 <main>
   {#if current === "concept"}
-    <Flat />
+    <Chalet />
     <div class="text">
       <h1>Des photos qui s’effacent toutes seules</h1>
       <p class="muted">
@@ -183,9 +183,10 @@
     background: var(--paper);
   }
 
-  main > :global(.flat) {
+  main > :global(.chalet) {
     height: min(48dvh, 100vw, 25.6rem);
-    margin-top: env(safe-area-inset-top);
+    margin: calc(var(--gap) + env(safe-area-inset-top)) var(--gap) 0;
+    border-radius: var(--radius-card);
   }
 
   .hero {
@@ -215,7 +216,7 @@
   }
 
   h1 {
-    font-size: 2rem;
+    font-size: 2.125rem;
     line-height: 1.12;
     text-wrap: balance;
   }
@@ -233,7 +234,7 @@
     align-items: center;
     gap: 1rem;
     padding: 1rem;
-    border-radius: 1.1rem;
+    border-radius: var(--radius);
     background: var(--fill);
   }
 

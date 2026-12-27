@@ -77,6 +77,7 @@
     border-radius: 2rem;
     background: var(--float);
     box-shadow: var(--float-shadow);
+    backdrop-filter: blur(20px) saturate(1.8);
   }
 
   nav a {
@@ -88,15 +89,14 @@
     width: min(20.5vw, 5.125rem);
     height: 3.375rem;
     border-radius: 1.75rem;
-    color: var(--muted);
+    color: var(--ink);
     font-size: min(0.75rem, 3.75vw);
     font-weight: 600;
     text-decoration: none;
   }
 
   nav a[aria-current] {
-    background: color-mix(in srgb, var(--ink) 11%, transparent);
-    color: var(--ink);
+    background: color-mix(in srgb, var(--action) 16%, transparent);
   }
 
   nav a:focus-visible {

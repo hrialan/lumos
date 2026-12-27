@@ -135,6 +135,7 @@
 <style>
   .wall {
     position: relative;
+    padding: var(--gap);
   }
 
   /* The end of the wall scrolls above the shortcut. */
@@ -147,7 +148,7 @@
   }
 
   .reminders {
-    padding-top: 4.25rem;
+    padding: 4.5rem var(--gap) 0;
   }
 
   .large {
@@ -155,5 +156,6 @@
     min-height: min(4rem, 20vw);
     background: var(--fill);
     box-shadow: none;
+    backdrop-filter: none;
   }
 </style>

@@ -55,11 +55,11 @@ for (const { width, height, text = 100 } of sizes) {
         }
         // Text cut by the photo it is written on.
         const cut = await page.evaluate(() =>
-          [...document.querySelectorAll(".badge, .countdown b, .flat b")]
+          [...document.querySelectorAll(".badge, .countdown b, .chalet b")]
             .filter((element) => {
               const box = element.getBoundingClientRect();
               const frame = element
-                .closest("a, .cover, .flat")!
+                .closest("a, .cover, .chalet")!
                 .getBoundingClientRect();
               return box.right > frame.right + 1 || box.top < frame.top - 1;
             })

@@ -48,19 +48,20 @@ export function formatMoment(time: number, now: number): string {
 }
 
 /** So that a photo just set to 1 day does not read "23 h". */
-const HOUR_TOLERANCE = 5 * MINUTE;
+const TOLERANCE = 5 * MINUTE;
 
 /**
- * Remaining time in its largest useful unit. Hours are rounded down: "2 h" for
- * 1 h 31 would mislead. Days are rounded to the nearest.
+ * Remaining time in its largest useful unit, rounded down: "2 h" for 1 h 31 would
+ * promise more than what is left.
  */
 function remaining(expiresAt: number, now: number) {
   const left = Math.max(0, expiresAt - now);
   const minutes = Math.ceil(left / MINUTE);
   if (minutes < 60) return { count: minutes, short: "min", long: "minute" };
-  const hours = Math.floor((left + HOUR_TOLERANCE) / HOUR);
+  const hours = Math.floor((left + TOLERANCE) / HOUR);
   if (hours < 24) return { count: hours, short: "h", long: "heure" };
-  return { count: Math.round(left / DAY), short: "j", long: "jour" };
+  const days = Math.floor((left + TOLERANCE) / DAY);
+  return { count: days, short: "j", long: "jour" };
 }
 
 // Every number is tied to its unit by a non-breaking space.

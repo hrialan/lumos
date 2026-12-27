@@ -63,11 +63,12 @@
   .photo {
     position: absolute;
     z-index: 1;
-    inset: 0 0 auto;
-    padding: 0.7rem calc(1rem + 160px) 3rem 1rem; /* beside the header */
+    inset: var(--gap) var(--gap) auto;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding: 0.6rem calc(0.75rem + 160px) 3rem 1.25rem; /* beside the header */
     background: linear-gradient(
-      rgb(var(--shade) / 66%),
-      rgb(var(--shade) / 60%) calc(100% - 2.75rem),
+      rgb(var(--shade) / 62%),
+      rgb(var(--shade) / 58%) calc(100% - 2.75rem),
       transparent
     );
     pointer-events: none; /* the photo below stays reachable */
@@ -87,7 +88,7 @@
   /* The first photo then takes the left half, the actions are on the right. */
   @media (min-width: 40rem) {
     .photo {
-      right: 50%;
+      right: calc(50% + var(--gap) / 2);
       padding-right: 1rem;
     }
   }

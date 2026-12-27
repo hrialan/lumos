@@ -272,6 +272,56 @@ test("a failed deletion shows the photo again", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Partager" })).toBeEnabled();
 });
 
+test("a deleted photo leaves the storage before its animation ends", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await importPhotos(page, [jpeg, png]);
+  await thumbnails(page).first().click();
+  await expect(page.getByRole("img")).toHaveJSProperty("complete", true);
+  // The animation never ends.
+  await page.evaluate(() => {
+    Object.defineProperty(Animation.prototype, "finished", {
+      get: () => new Promise(() => {}),
+    });
+  });
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Supprimer" })
+    .click();
+  await expect(page.locator(".image canvas")).toHaveCount(36);
+  await expect
+    .poll(() => countStored(page))
+    .toMatchObject({ photos: 1, originals: 1 });
+  await expect(page.locator(".image canvas")).toHaveCount(36);
+});
+
+test("arrow keys on the durations keep the same photo", async ({ page }) => {
+  await page.goto("./");
+  await importPhotos(page, [jpeg, png]);
+  await thumbnails(page).last().click();
+  const address = page.url();
+  await page.getByRole("radio", { name: "3 jours" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: "1 jour" })).toBeChecked();
+  expect(page.url()).toBe(address);
+});
+
+test("a note that cannot be saved does not lock the confirmation", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await takePhoto(page);
+  const sheet = page.getByRole("dialog", { name: "Photo enregistrée" });
+  await sheet.getByRole("textbox", { name: "Note" }).fill("Place 12");
+  await failWrites(page);
+  await sheet.getByRole("button", { name: "Fermer" }).click();
+  await expect(sheet.getByRole("alert")).toContainText("stockage est plein");
+  await sheet.getByRole("button", { name: "Fermer" }).click();
+  await expect(sheet).toHaveCount(0);
+});
+
 test("nothing covers the open photo", async ({ page }) => {
   await page.goto("./");
   await importPhotos(page, [jpeg, png]);

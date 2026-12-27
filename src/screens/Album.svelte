@@ -118,12 +118,12 @@
   header {
     position: fixed;
     z-index: 1;
-    top: calc(0.625rem + env(safe-area-inset-top));
+    top: calc(1.125rem + env(safe-area-inset-top));
     left: 50%;
     display: flex;
     justify-content: space-between;
     width: min(100%, 64rem);
-    padding: 0 1rem;
+    padding: 0 1.125rem;
     translate: -50%;
     pointer-events: none;
   }
@@ -131,6 +131,7 @@
   header > :global(*) {
     background: var(--float);
     box-shadow: var(--float-shadow);
+    backdrop-filter: blur(20px) saturate(1.8);
     pointer-events: auto;
   }
 
@@ -140,6 +141,8 @@
     align-items: end;
     min-height: min(100vw, 62dvh, 26rem);
     overflow: hidden;
+    margin: var(--gap) var(--gap) 0;
+    border-radius: var(--radius-card);
     background: var(--fill);
   }
 
@@ -149,10 +152,9 @@
 
   h1 {
     margin-top: 0.3rem;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    line-height: 1.3;
+    font-size: 1.375rem;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
   }
 
   .cover p {

@@ -75,6 +75,7 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
   Blue marks less than 24 hours for a quick photo, less than 3 days for an album.
 
 The first photo shows its original over its thumbnail, the others their thumbnail.
+An album card shows its first three photos.
 
 ## Introduction
 

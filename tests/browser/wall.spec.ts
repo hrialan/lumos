@@ -36,6 +36,9 @@ async function expectNames(page: Page, names: RegExp[]) {
   }
 }
 
+/** Between the photos, and around them. */
+const GAP = 8;
+
 /** Boxes of the photos, in the order of the page. */
 const boxes = (page: Page) =>
   page.locator("[data-id]").evaluateAll((tiles) =>
@@ -101,15 +104,17 @@ for (const width of [390, 844, 1280]) {
       count += added;
       await expect(thumbnails(page)).toHaveCount(count);
       const tiles = await boxes(page);
-      const area = tiles.reduce((sum, t) => sum + t.width * t.height, 0);
+      // Each photo with the gap that follows it.
+      const area = (list: typeof tiles) =>
+        list.reduce((sum, t) => sum + (t.width + GAP) * (t.height + GAP), 0);
       if (count > 1 && count < 4) {
         // Together, the photos fill the rectangle that surrounds them.
         const right = Math.max(...tiles.map((t) => t.x + t.width));
         const bottom = Math.max(...tiles.map((t) => t.y + t.height));
         const left = Math.min(...tiles.map((t) => t.x));
         const top = Math.min(...tiles.map((t) => t.y));
-        const whole = (right - left) * (bottom - top);
-        expect(area / whole, `${count} photos`).toBeGreaterThan(0.98);
+        const whole = (right - left + GAP) * (bottom - top + GAP);
+        expect(area(tiles) / whole, `${count} photos`).toBeGreaterThan(0.98);
       }
       if (count === 12) {
         const [first, second, third, ...others] = tiles.map(
@@ -118,13 +123,13 @@ for (const width of [390, 844, 1280]) {
         expect(first).toBeGreaterThan(second!);
         expect(third! / second!).toBeCloseTo(1, 2);
         expect(second).toBeGreaterThan(1.5 * Math.max(...others));
-        if (width === 390) expect(tiles[0]!.width).toBeCloseTo(390, 0);
+        if (width === 390)
+          expect(tiles[0]!.width).toBeCloseTo(390 - 2 * GAP, 0);
         // Only the last row can be incomplete.
         const last = Math.max(...tiles.map((t) => t.y));
         const above = tiles.filter((t) => t.y < last - 1);
-        const frame = Math.min(width, 1024) * (last - tiles[0]!.y);
-        const filled = above.reduce((sum, t) => sum + t.width * t.height, 0);
-        expect(filled / frame).toBeGreaterThan(0.96);
+        const frame = (Math.min(width, 1024) - GAP) * (last - tiles[0]!.y);
+        expect(area(above) / frame).toBeGreaterThan(0.96);
       }
     }
   });
@@ -301,7 +306,7 @@ test.describe("erasure on screen", () => {
     );
     await expect(photo(page, "Trois")).toBeFocused();
     await expect(page.locator("[data-id]")).toHaveCount(2);
-    await expect(thumbnails(page).first()).toHaveText(/3\sjours\s*Trois/);
+    await expect(thumbnails(page).first()).toHaveText(/2\sjours\s*Trois/);
   });
 
   test("nothing moves under reduced motion", async ({ page }) => {

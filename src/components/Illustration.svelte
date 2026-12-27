@@ -60,7 +60,7 @@
       stroke-width="2.5"
       d="M34 68L16 104M98 68l18 36"
     /><path fill="var(--pillar)" d="M7 0h24v78H7z" /><path
-      fill="#232733"
+      fill="#2a1c15"
       opacity=".08"
       d="M25 0h6v78h-6z"
     /><rect x="7" y="26" width="24" height="22" fill="var(--sign)" /><text
@@ -72,11 +72,11 @@
     >
       B2
     </text>
-    <ellipse cx="74" cy="92" rx="37" ry="4" fill="#232733" opacity=".2" /><path
-      fill="#232733"
+    <ellipse cx="74" cy="92" rx="37" ry="4" fill="#2a1c15" opacity=".2" /><path
+      fill="#2a1c15"
       d="M47 84h12v9q0 1-1 1h-10q-1 0-1-1zM89 84h12v9q0 1-1 1H90q-1 0-1-1z"
     /><path
-      fill="var(--blue)"
+      fill="var(--accent)"
       d="M43 72q0-7 8-8l5-12q1.5-4 6-4h24q4.5 0 6 4l5 12q8 1 8 8v13q0 3-3 3H46q-3 0-3-3z"
     /><path
       fill="var(--glass)"
@@ -112,7 +112,7 @@
       rx="2"
       fill="var(--locker)"
     /><path
-      stroke="#232733"
+      stroke="#2a1c15"
       stroke-opacity=".28"
       stroke-width="1.6"
       stroke-linecap="round"
@@ -124,9 +124,9 @@
       height="12"
       rx="2"
       fill="var(--white)"
-    /><text x="17.5" y="37.3" font-size="9.5" font-weight="700" fill="#232733">
+    /><text x="17.5" y="37.3" font-size="9.5" font-weight="700" fill="#2a1c15">
       36
-    </text><circle cx="26" cy="58" r="1.8" fill="#232733" opacity=".35" /><rect
+    </text><circle cx="26" cy="58" r="1.8" fill="#2a1c15" opacity=".35" /><rect
       x="34"
       y="6"
       width="29"
@@ -134,7 +134,7 @@
       rx="2"
       fill="var(--locker)"
     /><path
-      stroke="#232733"
+      stroke="#2a1c15"
       stroke-opacity=".28"
       stroke-width="1.6"
       stroke-linecap="round"
@@ -146,17 +146,17 @@
       height="12"
       rx="2"
       fill="var(--white)"
-    /><text x="48.5" y="37.3" font-size="9.5" font-weight="700" fill="#232733">
+    /><text x="48.5" y="37.3" font-size="9.5" font-weight="700" fill="#2a1c15">
       37
-    </text><circle cx="57" cy="58" r="1.8" fill="#232733" opacity=".35" /><rect
+    </text><circle cx="57" cy="58" r="1.8" fill="#2a1c15" opacity=".35" /><rect
       x="65"
       y="6"
       width="29"
       height="90"
       rx="2"
-      fill="var(--blue)"
+      fill="var(--accent)"
     /><path
-      stroke="#232733"
+      stroke="#2a1c15"
       stroke-opacity=".28"
       stroke-width="1.6"
       stroke-linecap="round"
@@ -168,7 +168,7 @@
       height="12"
       rx="2"
       fill="var(--white)"
-    /><text x="79.5" y="37.3" font-size="9.5" font-weight="700" fill="#232733">
+    /><text x="79.5" y="37.3" font-size="9.5" font-weight="700" fill="#2a1c15">
       38
     </text><rect
       x="96"
@@ -178,7 +178,7 @@
       rx="2"
       fill="var(--locker)"
     /><path
-      stroke="#232733"
+      stroke="#2a1c15"
       stroke-opacity=".28"
       stroke-width="1.6"
       stroke-linecap="round"
@@ -190,13 +190,13 @@
       height="12"
       rx="2"
       fill="var(--white)"
-    /><text x="110.5" y="37.3" font-size="9.5" font-weight="700" fill="#232733">
+    /><text x="110.5" y="37.3" font-size="9.5" font-weight="700" fill="#2a1c15">
       39
     </text><circle
       cx="119"
       cy="58"
       r="1.8"
-      fill="#232733"
+      fill="#2a1c15"
       opacity=".35"
     /><circle cx="88" cy="58" r="3.2" fill="var(--white)" /><path
       stroke="var(--white)"
@@ -237,7 +237,7 @@
       width="36"
       height="58"
       rx="6"
-      fill="#232733"
+      fill="#2a1c15"
       opacity=".12"
     /><rect
       x="75"
@@ -252,9 +252,9 @@
       width="26"
       height="10"
       rx="2.5"
-      fill="#232733"
+      fill="#2a1c15"
     /><path
-      stroke="var(--blue)"
+      stroke="var(--accent)"
       stroke-width="2.6"
       stroke-linecap="round"
       stroke-dasharray=".1 5.3"
@@ -288,28 +288,28 @@
       cx="101.5"
       cy="66"
       r="3"
-      fill="var(--blue)"
+      fill="var(--accent)"
     />
   </svg>
 {/if}
 
 <style>
   svg {
-    --outline: #b4b4bb;
-    --shade-tone: #c9c9d1;
-    --light-tone: #e9e9ee;
-    --wall: #f3ebe4;
+    --outline: #cbb29d;
+    --shade-tone: #e2c7ae;
+    --light-tone: #f4e2d1;
+    --wall: #fbe6d2;
     --white: #ffffff;
-    --floor: #d8cbc0;
-    --pillar: #f9f5f2;
-    --sign: #3e4a5c;
+    --floor: #e3c3a4;
+    --pillar: #fff6ec;
+    --sign: #b04218;
     --sign-text: #fff;
-    --blue: #5b9bd3;
-    --glass: #e8f3fa;
+    --accent: #d9652f;
+    --glass: #ffe9cf;
     --headlight: #fff;
-    --locker: #d9d0c6;
-    --door: #3f5f86;
-    --key: #e2e5ea;
+    --locker: #cfae8e;
+    --door: #8a4a2a;
+    --key: #efe1d3;
     display: block;
     max-width: 100%;
     max-height: 100%;
@@ -317,21 +317,21 @@
 
   @media (prefers-color-scheme: dark) {
     svg {
-      --outline: #636368;
-      --shade-tone: #38383a;
-      --light-tone: #48484a;
-      --wall: #2a2a31;
-      --white: #c2c2c5;
-      --floor: #2c282b;
-      --pillar: #76767b;
-      --sign: #b4bfd1;
-      --sign-text: #232733;
-      --blue: #6ba3d4;
-      --glass: #8fa3bf;
+      --outline: #6d5a4d;
+      --shade-tone: #46362b;
+      --light-tone: #5a473a;
+      --wall: #33241c;
+      --white: #e6d8ca;
+      --floor: #46301f;
+      --pillar: #7d695b;
+      --sign: #ffb27d;
+      --sign-text: #2a1c15;
+      --accent: #e98350;
+      --glass: #ffd9a3;
       --headlight: #ffe9bd;
-      --locker: #5f5b5c;
-      --door: #37547a;
-      --key: #565b66;
+      --locker: #6b4f3c;
+      --door: #6e3b22;
+      --key: #6a5548;
     }
   }
 
@@ -377,19 +377,19 @@
 
   .ring {
     fill: none;
-    stroke: var(--blue);
+    stroke: var(--accent);
     stroke-width: 7;
     stroke-linecap: round;
   }
 
   .lock {
-    fill: var(--blue);
+    fill: var(--accent);
   }
 
   .shackle,
   .keyhole {
     fill: none;
-    stroke: var(--blue);
+    stroke: var(--accent);
     stroke-width: 11;
   }
 

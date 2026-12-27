@@ -98,7 +98,7 @@
   .toast p {
     max-width: 32rem;
     padding: 0.75rem 1rem;
-    border-radius: 0.75rem;
+    border-radius: 1.25rem;
     background: var(--ink);
     color: var(--paper);
   }

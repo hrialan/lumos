@@ -34,17 +34,19 @@
     position: relative;
     display: grid;
     justify-items: start;
-    padding: 4.5rem 1rem 0.875rem;
+    padding: 5rem 1.25rem 1.125rem;
     background: linear-gradient(
       transparent,
-      rgb(var(--shade) / 64%) 4.25rem,
-      rgb(var(--shade) / 78%)
+      rgb(var(--shade) / 18%) 1.75rem,
+      rgb(var(--shade) / 60%) 4.75rem,
+      rgb(var(--shade) / 72%)
     );
     color: #fff;
     font-weight: 600;
   }
 
   b {
+    font-family: var(--display);
     margin-left: -0.04em;
     font-size: var(--countdown-size, min(5rem, 20.5vw));
     font-weight: 700;

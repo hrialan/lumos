@@ -13,7 +13,8 @@ test.each([
   [3 * DAY, "3 j"],
   [3 * DAY - 1000, "3 j"],
   [DAY + HOUR, "1 j"],
-  [36 * HOUR, "2 j"],
+  [3 * DAY - 6 * 60_000, "2 j"],
+  [36 * HOUR, "1 j"],
   [DAY - 1000, "1 j"], // just set to 1 day
   [DAY - 6 * 60_000, "23 h"],
   [5 * HOUR, "5 h"],

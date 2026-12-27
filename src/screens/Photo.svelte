@@ -30,10 +30,13 @@
 
   let { id, list }: { id: string; list: PhotoList } = $props();
 
-  const photo = $derived(library.photo(id));
+  /** The photo being erased on screen, already deleted from storage. */
+  let leaving = $state.raw<{ photo: Photo; photos: Photo[] } | null>(null);
+  const kept = $derived(leaving?.photo.id === id ? leaving : null);
+  const photo = $derived(library.photo(id) ?? kept?.photo);
   const album = $derived(library.album(photo?.albumId ?? null));
   const deadline = $derived(photo ? library.deadline(photo) : 0);
-  const photos = $derived(library.list(list));
+  const photos = $derived(kept?.photos ?? library.list(list));
   const index = $derived(photos.findIndex((item) => item.id === id));
   const previous = $derived(photos[index - 1]);
   const next = $derived(index >= 0 ? photos[index + 1] : undefined);
@@ -139,18 +142,34 @@
     }
   }
 
-  /** The photo leaves the screen first, and comes back if it was not deleted. */
+  /** Breaks the photo into squares. Returns how to show it again. */
+  async function eraseOnScreen(): Promise<() => void> {
+    if (!image || !frame || prefersReducedMotion.current) return () => {};
+    zoomed = false;
+    await tick();
+    return image && frame ? eraseImage(image, frame) : () => {};
+  }
+
+  /**
+   * The deletion does not wait for the animation, during which the app can be
+   * closed. The photo comes back if it was not deleted.
+   */
   async function remove() {
+    if (!photo) return;
     close();
+    const removed = photo.id;
+    leaving = { photo, photos };
     erasing = true;
-    let restore = () => {};
-    if (image && frame && !prefersReducedMotion.current) {
-      zoomed = false;
-      await tick();
-      restore = await eraseImage(image, frame);
-    }
-    if (await library.deletePhoto(id)) return backToList();
+    const [deleted, restore] = await Promise.all([
+      library.deletePhoto(removed),
+      eraseOnScreen(),
+    ]);
+    const { route } = router;
+    const here = route.screen === "photo" && route.id === removed;
+    if (deleted && here) return backToList();
+    // Not deleted, or the user has left meanwhile.
     restore();
+    leaving = null;
     erasing = false;
   }
 
@@ -165,6 +184,8 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (sheet || zoomed || erasing) return;
+    // The arrows also choose a duration.
+    if (event.target instanceof HTMLInputElement) return;
     if (event.key === "ArrowLeft") go(previous);
     if (event.key === "ArrowRight") go(next);
   }
@@ -468,7 +489,7 @@
   nav {
     position: relative;
     display: flex;
-    gap: 2px;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -477,6 +498,8 @@
     flex: none;
     width: 2.75rem;
     height: 3.25rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
     opacity: 0.62;
   }
 
@@ -519,6 +542,7 @@
 
   b {
     flex: none;
+    font-family: var(--display);
     padding: 0.05em 0.35em 0.1em;
     border-radius: 0.4em;
     background: var(--fill);

@@ -67,7 +67,7 @@
     margin: auto auto 0;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-group) var(--radius-group) 0 0;
+    border-radius: 2rem 2rem 0 0;
     background: var(--paper);
     color: var(--ink);
   }
@@ -80,13 +80,13 @@
   }
 
   dialog::backdrop {
-    background: rgb(0 0 0 / 50%);
+    background: rgb(30 16 8 / 50%);
   }
 
   .content {
     display: grid;
     gap: 1rem;
-    padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
   }
 
   header {
@@ -110,7 +110,7 @@
   @media (min-width: 40rem) {
     dialog {
       margin: auto;
-      border-radius: var(--radius-group);
+      border-radius: 2rem;
     }
   }
 </style>

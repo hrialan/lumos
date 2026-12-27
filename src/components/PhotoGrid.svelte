@@ -15,6 +15,7 @@
     {const deadline = $derived(library.deadline(photo))}
     <li>
       <a
+        class="press"
         href={photoHref(list, photo.id)}
         aria-label={describePhoto(photo, deadline, library.now)}
       >
@@ -46,18 +47,10 @@
     list-style: none;
   }
 
-  /* Edge to edge, like the wall. */
+  /* As close as on the wall. */
   .album {
-    gap: 2px;
-    margin-top: 2px;
-  }
-
-  .album a {
-    border-radius: 0;
-  }
-
-  .album a:focus-visible {
-    outline-offset: -3px;
+    gap: var(--gap);
+    padding: var(--gap);
   }
 
   .album p {

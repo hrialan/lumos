@@ -363,32 +363,32 @@ test("the drawing erases itself once, then stays still", async ({ page }) => {
   await page.goto("./");
   await expect(firstScreen(page)).toBeVisible();
   const start = Date.now();
-  await expect(page.locator(".flat canvas").first()).toBeAttached();
+  await expect(page.locator(".chalet canvas").first()).toBeAttached();
   expect(await running(page)).toBeGreaterThan(100);
   // Leaves time for the test itself within the limit of ten seconds.
-  await expect(page.locator(".flat canvas")).toHaveCount(0, {
+  await expect(page.locator(".chalet canvas")).toHaveCount(0, {
     timeout: 10_000,
   });
   expect(Date.now() - start).toBeLessThan(10_000);
   expect(await running(page)).toBe(0);
-  await expect(page.locator(".flat picture")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".chalet picture")).toHaveCSS("opacity", "1");
   await page.goto("./#/help");
   await page.goto("./#/");
   await expect(firstScreen(page)).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(0); // decorative
-  await expect(page.locator(".flat canvas")).toHaveCount(0);
+  await expect(page.locator(".chalet canvas")).toHaveCount(0);
   expect(violations).toEqual([]);
 });
 
 test("the drawing is still under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  await expect(page.locator(".flat img")).toHaveJSProperty("complete", true);
-  await expect(page.locator(".flat img")).not.toHaveJSProperty(
+  await expect(page.locator(".chalet img")).toHaveJSProperty("complete", true);
+  await expect(page.locator(".chalet img")).not.toHaveJSProperty(
     "naturalWidth",
     0,
   );
   expect(await running(page)).toBe(0);
-  await expect(page.locator(".flat canvas")).toHaveCount(0);
+  await expect(page.locator(".chalet canvas")).toHaveCount(0);
   await expect(page.getByText("3 mois")).toBeVisible();
 });

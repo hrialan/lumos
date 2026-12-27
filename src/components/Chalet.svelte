@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  // The drawn flat, whose bottom right corner has started to go in squares.
+  // A chalet at sunset, or at night, whose bottom right corner has started to go in squares.
   // With `live`, it counts down, breaks into squares and comes back, once.
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
@@ -17,6 +17,14 @@
   const COLUMNS = 13;
   /** What is left of a square, by distance to the corner. */
   const LEFT = [0, 0.3, 0.6, 0.86];
+
+  /** Snow falls during the sequence: position, size and pace of each flake. */
+  const FLAKES = Array.from({ length: 22 }, (_, i) => ({
+    left: (i * 61) % 100,
+    size: 3 + ((i * 5) % 4),
+    delay: ((i * 7) % 10) * 0.12,
+    drift: ((i * 13) % 9) - 4,
+  }));
 
   const clipId = $props.id();
   let width = $state(0);
@@ -91,7 +99,7 @@
 </script>
 
 <div
-  class={["flat", { playing: picture }]}
+  class={["chalet", { playing: picture }]}
   bind:this={frame}
   bind:clientWidth={width}
   bind:clientHeight={height}
@@ -100,8 +108,8 @@
     <clipPath id={clipId}><path d={outline} /></clipPath>
   </svg>
   <picture style:clip-path="url(#{clipId})">
-    <source srcset="flat-night.webp" media="(prefers-color-scheme: dark)" />
-    <img bind:this={image} src="flat-day.webp" alt="" onload={play} />
+    <source srcset="chalet-night.webp" media="(prefers-color-scheme: dark)" />
+    <img bind:this={image} src="chalet-day.webp" alt="" onload={play} />
   </picture>
   {#if picture}
     {#each squares as { left, top, scale, delay, distance }, i (i)}
@@ -116,6 +124,16 @@
           style:--delay="{delay}s"
         ></canvas>
       {/if}
+    {/each}
+    {#each FLAKES as { left, size, delay, drift }, i (i)}
+      <i
+        style:left="{left}%"
+        style:width="{size}px"
+        style:height="{size}px"
+        style:--delay="{delay}s"
+        style:--fall="{height}px"
+        style:--drift="{drift * 8}px"
+      ></i>
     {/each}
   {/if}
   {#if children}
@@ -133,7 +151,7 @@
 </div>
 
 <style>
-  .flat {
+  .chalet {
     position: relative;
     overflow: hidden;
   }
@@ -152,7 +170,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 100%; /* the text lies on the rug */
+    object-position: 50% 100%; /* the text lies on the snow */
   }
 
   canvas {
@@ -167,9 +185,15 @@
     display: grid;
     color: var(--ink);
     font-weight: 600;
+    /* On a short screen, the first line lies on the trees. */
+    text-shadow:
+      0 0 3px var(--paper),
+      0 0 10px var(--paper),
+      0 0 18px var(--paper);
   }
 
   b {
+    font-family: var(--display);
     grid-area: 2 / 1;
     margin-left: -0.05em;
     font-size: min(4.5rem, 18.5vw);
@@ -180,6 +204,14 @@
   }
 
   /* 8 s, and 1.4 s at most of delay: everything stops within 10 s. */
+  i {
+    position: absolute;
+    top: -8px;
+    border-radius: 50%;
+    background: #fff;
+    animation: snow 6.5s var(--delay) linear both;
+  }
+
   .playing canvas {
     animation: dust 8s var(--delay) both;
   }
@@ -202,6 +234,21 @@
 
   .playing b:nth-of-type(3) {
     animation-name: one;
+  }
+
+  @keyframes snow {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    10%,
+    70% {
+      opacity: 0.9;
+    }
+    100% {
+      transform: translate(var(--drift), var(--fall));
+      opacity: 0;
+    }
   }
 
   @keyframes dust {

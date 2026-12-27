@@ -4,7 +4,7 @@
   import { formatRemainingInWords } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { mobileSystem } from "../lib/platform.ts";
-  import Flat from "./Flat.svelte";
+  import Chalet from "./Chalet.svelte";
   import Illustration from "./Illustration.svelte";
   import Mark from "./Mark.svelte";
   import PrivacyNote from "./PrivacyNote.svelte";
@@ -22,7 +22,7 @@
 <div class="first">
   <div class="pictures">
     <p class="brand"><Mark />Lumos</p>
-    <Flat live><span>État des lieux</span></Flat>
+    <Chalet live><span>État des lieux</span></Chalet>
     <ul>
       {#each examples as { name, label } (name)}
         <li><Illustration {name} /><span>{label}</span></li>
@@ -56,11 +56,13 @@
     flex: 1 0 auto;
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
+    gap: var(--gap);
+    padding: var(--gap) var(--gap) 0;
   }
 
   /* As square as the first photo of the wall, smaller on a short screen. */
-  .pictures > :global(.flat) {
+  .pictures > :global(.chalet) {
+    border-radius: var(--radius-card);
     flex: 1 0 9rem;
     max-height: min(100vw, 30rem);
   }
@@ -68,20 +70,28 @@
   .brand {
     position: absolute;
     z-index: 1;
-    top: 1rem;
-    left: 1.25rem;
+    top: 1.0625rem;
+    left: 1rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: min(1.25rem, 6.25vw);
+    min-height: 44px;
+    padding: 0 1rem 0 0.75rem;
+    border-radius: 999px;
+    background: var(--float);
+    box-shadow: var(--float-shadow);
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: min(1.125rem, 6vw);
     font-weight: 700;
     letter-spacing: -0.02em;
+    backdrop-filter: blur(20px) saturate(1.8);
   }
 
   ul {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
+    gap: var(--gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -93,6 +103,10 @@
     font-size: 0.875rem;
     font-weight: 600;
     text-align: center;
+  }
+
+  li :global(svg) {
+    border-radius: var(--radius);
   }
 
   .text {
@@ -113,22 +127,9 @@
     text-wrap: pretty;
   }
 
-  .brand {
-    color: var(--ink);
-  }
-
-  /* The drawing is cropped: the brand no longer lies on the plain wall. */
   @media (max-height: 45rem) {
     li :global(svg) {
       height: 4.5rem;
-    }
-
-    .brand {
-      top: 0.625rem;
-      left: 0.75rem;
-      padding: 0.4rem 0.75rem;
-      border-radius: 999px;
-      background: var(--float);
     }
   }
 
@@ -162,7 +163,7 @@
       min-width: 0;
     }
 
-    .pictures > :global(.flat) {
+    .pictures > :global(.chalet) {
       flex-basis: 8rem;
     }
 

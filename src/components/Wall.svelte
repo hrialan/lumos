@@ -74,6 +74,7 @@
         onoutroend={onerased}
       >
         <a
+          class="press"
           href={photoHref({ kind: "quick" }, photo.id)}
           aria-label={describe(photo)}
         >
@@ -102,7 +103,7 @@
     isolation: isolate;
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 2px;
+    gap: var(--gap);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -148,6 +149,7 @@
     display: grid;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     overflow: hidden;
+    border-radius: var(--radius);
     background: var(--fill);
     text-decoration: none;
   }
@@ -162,10 +164,12 @@
     position: absolute;
     inset: 0;
     border: 3px solid #19191b;
+    border-radius: inherit;
     box-shadow: inset 0 0 0 3px #fff;
   }
 
   .hero a {
+    border-radius: var(--radius-card);
     grid-template-rows: auto;
     align-items: end;
   }
@@ -185,7 +189,7 @@
    */
   @media (min-width: 40rem) {
     ul {
-      --unit: calc((100cqw - 46px) / 24);
+      --unit: calc((100cqw - 23 * var(--gap)) / 24);
       grid-template-columns: repeat(24, minmax(0, 1fr));
       grid-auto-rows: var(--unit);
       grid-auto-flow: dense;
