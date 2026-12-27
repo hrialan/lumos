@@ -171,7 +171,40 @@ test("the first photo shows its original, others their thumbnail", async ({
   expect(await urls()).toBe(4);
   await page.goto("./#/settings");
   await expect(page.getByText("Lumos, version")).toBeVisible();
-  await expect.poll(urls).toBe(0);
+  // The thumbnails stay ready, the original does not.
+  await expect.poll(urls).toBe(3);
+  await page.goto("./#/");
+  await thumbnails(page).first().click();
+  await page.getByRole("button", { name: "Supprimer" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Supprimer" })
+    .click();
+  await expect(thumbnails(page)).toHaveCount(2);
+  await page.goto("./#/settings");
+  await expect.poll(urls).toBe(2);
+});
+
+test("a thumbnail whose URL was lost comes back", async ({ page }) => {
+  // The first URL of each thumbnail is dead, as after iOS dropped it.
+  await page.addInitScript(() => {
+    const { createObjectURL } = URL;
+    const seen = new Set<number>();
+    URL.createObjectURL = (source) => {
+      const url = createObjectURL.call(URL, source);
+      if (source instanceof File || seen.has((source as Blob).size)) return url;
+      seen.add((source as Blob).size);
+      URL.revokeObjectURL(url);
+      return url;
+    };
+  });
+  await page.goto("./");
+  await importPhotos(page, [jpeg, png]);
+  await expect(thumbnails(page)).toHaveCount(2);
+  await expect(thumbnails(page).last().locator("img")).not.toHaveJSProperty(
+    "naturalWidth",
+    0,
+  );
 });
 
 test("the thumbnail stays when the original cannot be read", async ({

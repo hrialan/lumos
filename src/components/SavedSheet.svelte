@@ -7,8 +7,10 @@
   import { library } from "../lib/library.svelte.ts";
   import AddButton from "./AddButton.svelte";
   import BulkImport from "./BulkImport.svelte";
+  import ConfirmDelete from "./ConfirmDelete.svelte";
   import Cover from "./Cover.svelte";
   import DurationSwitch from "./DurationSwitch.svelte";
+  import Icon from "./Icon.svelte";
   import Sheet from "./Sheet.svelte";
   import Thumbnail from "./Thumbnail.svelte";
 
@@ -32,6 +34,8 @@
   const duration = $derived(library.deadline(first) - first.addedAt);
 
   let note = $state("");
+  /** The photo to delete, once confirmed. */
+  let missed = $state<string | null>(null);
   let failed = false;
 
   /** The note is only offered for a single photo. */
@@ -60,6 +64,13 @@
     return true;
   }
 
+  /** Deleting the only photo of the series closes the sheet. */
+  async function remove(id: string) {
+    missed = null;
+    if (id === first.id) note = "";
+    await library.deletePhoto(id);
+  }
+
   async function extend(ids: string[]) {
     if (!albumId) {
       await saveNote();
@@ -79,7 +90,16 @@
   onclose={dismiss}
 >
   {#snippet media()}
-    <div class="photo"><Cover photo={latest} /></div>
+    <div class="photo">
+      <Cover photo={latest} />
+      <button
+        class="icon-button"
+        aria-label="Supprimer cette photo"
+        onclick={() => (missed = latest.id)}
+      >
+        <Icon name="trash" />
+      </button>
+    </div>
     {#if others.length}
       <ul aria-hidden="true">
         {#each others as { id, thumb } (id)}
@@ -137,6 +157,15 @@
   {#if albumId}<BulkImport {albumId} onadded={onclose} />{/if}
 </Sheet>
 
+{#if missed}
+  <ConfirmDelete
+    title="Supprimer cette photo&nbsp;?"
+    message="Elle sera définitivement supprimée de Lumos."
+    onconfirm={() => missed && remove(missed)}
+    onclose={() => (missed = null)}
+  />
+{/if}
+
 <style>
   .photo {
     position: relative;
@@ -144,6 +173,14 @@
     overflow: hidden;
     border-radius: var(--radius-group);
     background: var(--fill);
+  }
+
+  .photo button {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    background: var(--float);
+    box-shadow: var(--float-shadow);
   }
 
   /* The others of the series, the latest first. */

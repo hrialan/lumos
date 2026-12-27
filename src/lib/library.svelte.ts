@@ -12,6 +12,7 @@ import {
 } from "./retention.ts";
 import type { PhotoList } from "./router.svelte.ts";
 import { matches } from "./search.ts";
+import { keepThumbs } from "./thumbs.ts";
 import { toast } from "./toast.svelte.ts";
 
 const PURGE_INTERVAL = 30_000;
@@ -153,6 +154,7 @@ class Library {
       thumb: known.get(photo.id) ?? photo.thumb,
     }));
     this.#storedAlbums = albums;
+    keepThumbs(this.#storedPhotos.map(({ thumb }) => thumb));
   }
 
   /** Purges when something has expired, or in any case when `force` is set. */
@@ -187,16 +189,19 @@ class Library {
 
   /**
    * Adds the files one by one and returns the ids of the saved photos. Failures
-   * are always reported, successes only when `report` is set.
+   * are always reported, successes only when `report` is set. `onprogress`
+   * receives the number of files handled so far.
    */
   async add(
     files: File[],
     albumId: string | null,
     report = false,
+    onprogress?: (done: number) => void,
   ): Promise<string[]> {
     const added: string[] = [];
     let reason = "";
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
+      onprogress?.(index);
       try {
         const id = crypto.randomUUID();
         const now = Date.now();

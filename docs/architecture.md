@@ -27,7 +27,8 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
   A blue badge marks less than 24 hours for a quick photo, less than 3 days for an album.
 
 The first photo shows its original over its thumbnail, the others their thumbnail.
-An album card shows its first three photos.
+An album card shows its first three photos. The object URL of a thumbnail lasts as long
+as its photo (`thumbs.ts`): creating them again froze a screen of 60 photos.
 
 ## Look
 

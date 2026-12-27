@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { prefersReducedMotion } from "svelte/motion";
+  import AlbumForm from "../components/AlbumForm.svelte";
   import BackLink from "../components/BackLink.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
   import DurationSwitch from "../components/DurationSwitch.svelte";
@@ -57,10 +58,13 @@
   let frame = $state<HTMLElement>();
   let image = $state<HTMLImageElement>();
   let erasing = $state(false);
-  let sheet = $state<"note" | "move" | "delete" | null>(null);
+  let sheet = $state<"note" | "move" | "album" | "delete" | null>(null);
   let note = $state("");
   let touchStart: { x: number; y: number } | null = null;
   const close = () => (sheet = null);
+
+  // An earlier message is not about this photo, and would hide its note.
+  onMount(() => toast.clear());
 
   // Loads the original. Depends on the id only: editing the note must not
   // reload the image.
@@ -357,12 +361,13 @@
         <button class="button" onclick={() => move(target.id)}>
           {target.name}
         </button>
-      {:else}
-        {#if !photo.albumId}
-          <p>Crée d’abord un album dans l’onglet Albums.</p>
-        {/if}
       {/each}
+      <button class="button" onclick={() => (sheet = "album")}>
+        <Icon name="plus" /> Nouvel album
+      </button>
     </Sheet>
+  {:else if sheet === "album"}
+    <AlbumForm onclose={close} oncreated={move} />
   {:else if sheet === "delete"}
     <ConfirmDelete
       title="Supprimer la photo&nbsp;?"
@@ -496,7 +501,7 @@
     width: min(100%, 40rem);
     max-height: 55dvh;
     margin: 0 auto;
-    padding: 2px 0 max(0.5rem, env(safe-area-inset-bottom));
+    padding: 0.625rem 0 max(0.5rem, env(safe-area-inset-bottom));
     overflow: auto;
   }
 
@@ -531,8 +536,16 @@
 
   nav a[aria-current] {
     width: 3.5rem;
-    margin-inline: 0.375rem;
     opacity: 1;
+  }
+
+  /* The outer margins centre a short strip. */
+  nav a[aria-current]:not(:first-child) {
+    margin-left: 0.375rem;
+  }
+
+  nav a[aria-current]:not(:last-child) {
+    margin-right: 0.375rem;
   }
 
   nav a:focus-visible {

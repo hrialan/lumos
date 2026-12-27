@@ -65,8 +65,10 @@
 
 <style>
   h1 {
-    padding: 4rem 1.25rem 0.875rem;
-    font-size: 2.125rem;
+    /* On the line of the actions. */
+    padding: 1rem 1.25rem 0.875rem;
+    font-size: min(2.125rem, 10vw);
+    line-height: 46px;
   }
 
   ul {
