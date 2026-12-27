@@ -80,7 +80,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(30 16 8 / 50%);
+    background: rgb(4 12 32 / 50%);
   }
 
   .content {

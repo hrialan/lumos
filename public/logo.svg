@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><clipPath id="r"><rect width="1024" height="1024" rx="232"/></clipPath><g clip-path="url(#r)"><clipPath id="k1"><path d="M0 0H488a24 24 0 0 1 24 24V232a24 24 0 0 0 24 24H744a24 24 0 0 1 24 24V488a24 24 0 0 0 24 24H1024V1024H0z"/><rect x="551" y="39" width="178" height="178" rx="30"/><rect x="807" y="295" width="178" height="178" rx="30"/><rect x="848" y="80" width="96" height="96" rx="17"/></clipPath><rect width="1024" height="1024" fill="#ffffff"/><g clip-path="url(#k1)"><rect width="1024" height="1024" fill="#86bfe6"/><circle cx="286" cy="330" r="112" fill="#fff4d6"/><path d="M-60 960 500 492q28-22 56 0L1110 960z" fill="#FFFFFF"/><path d="M528 476q16 2 28 16L1110 960H700L610 780l-62-66 26-104z" fill="#C3D3E3"/><path d="M0 784c200-60 330 20 520 66s330 44 504-20v194H0z" fill="#25364C"/></g></g></svg>
+<svg
+  xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2450d8"/>
+      <stop offset=".5" stop-color="#122a86"/>
+      <stop offset="1" stop-color="#081238"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset=".3" stop-color="#4f9bff" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#4f9bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx=".68" cy=".28" r=".85">
+      <stop offset="0" stop-color="#e6f7ff"/>
+      <stop offset=".4" stop-color="#7cc4ff"/>
+      <stop offset="1" stop-color="#2a5cf0"/>
+    </radialGradient>
+    <linearGradient id="motes" gradientUnits="userSpaceOnUse" x1="540" y1="480" x2="900" y2="130">
+      <stop offset="0" stop-color="#d9f2ff"/>
+      <stop offset="1" stop-color="#7ff0e0"/>
+    </linearGradient>
+    <mask id="fray" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <path d="M0 0h1024v1024H0z" fill="#fff"/>
+      <circle cx="694" cy="330" r="214"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#sky)"/>
+  <g transform="translate(512 512) scale(1) translate(-512 -512)">
+    <circle cx="440" cy="584" r="440" fill="url(#halo)"/>
+    <circle cx="440" cy="584" r="286" fill="url(#body)" mask="url(#fray)"/>
+    <g fill="url(#motes)">
+      <circle cx="628" cy="396" r="58"/>
+      <circle cx="742" cy="470" r="38"/>
+      <circle cx="560" cy="284" r="38"/>
+      <circle cx="724" cy="300" r="44"/>
+      <circle cx="838" cy="372" r="24"/>
+      <circle cx="656" cy="188" r="24"/>
+      <circle cx="828" cy="196" r="28"/>
+      <circle cx="908" cy="268" r="13"/>
+      <circle cx="756" cy="118" r="13"/>
+    </g>
+  </g>
+</svg>

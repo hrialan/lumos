@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Chalet from "../components/Chalet.svelte";
   import Feature from "../components/Feature.svelte";
   import Icon, { type IconName } from "../components/Icon.svelte";
   import Illustration from "../components/Illustration.svelte";
+  import Orb from "../components/Orb.svelte";
   import { privacyStatement } from "../components/PrivacyNote.svelte";
   import { formatRemainingInWords } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
@@ -47,7 +47,7 @@
 
 <main>
   {#if current === "concept"}
-    <Chalet />
+    <div class="hero"><Orb live /></div>
     <div class="text">
       <h1>Des photos qui s’effacent toutes seules</h1>
       <p class="muted">
@@ -183,18 +183,11 @@
     background: var(--paper);
   }
 
-  main > :global(.chalet) {
-    height: min(48dvh, 100vw, 25.6rem);
-    margin: calc(var(--gap) + env(safe-area-inset-top)) var(--gap) 0;
-    border-radius: var(--radius-card);
-  }
-
   .hero {
     display: grid;
     place-items: center;
-    height: min(36dvh, 18.75rem);
-    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1rem;
-    background: var(--fill);
+    height: min(46dvh, 100vw, 25rem);
+    padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 0;
   }
 
   .hero :global(svg) {

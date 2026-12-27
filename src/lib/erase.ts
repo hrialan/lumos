@@ -1,5 +1,5 @@
-// The erasure: a picture breaks into squares that shrink, from its bottom right
-// corner. Only transforms and opacity move. Squares are canvases, because a new
+// The erasure: a picture breaks into squares that shrink into motes, from its
+// bottom right corner. Squares are canvases, because a new
 // <img> of the same picture would first be blank.
 
 const COLUMNS = 6;
@@ -90,8 +90,8 @@ function shatter(image: HTMLImageElement, parent: HTMLElement) {
     animations.push(
       square.animate(
         [
-          { transform: "none", opacity: 1 },
-          { transform: "scale(0)", opacity: 0 },
+          { transform: "none", borderRadius: "0", opacity: 1 },
+          { transform: "scale(0)", borderRadius: "50%", opacity: 0 },
         ],
         {
           duration: DURATION / 2,

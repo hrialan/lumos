@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The empty Photos screen, on the grid of the wall: a large picture, smaller
+  // The empty Photos screen, on the grid of the wall: a large drawing, smaller
   // ones, then what Lumos is for.
   import { formatRemainingInWords } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { mobileSystem } from "../lib/platform.ts";
-  import Chalet from "./Chalet.svelte";
   import Illustration from "./Illustration.svelte";
   import Mark from "./Mark.svelte";
+  import Orb from "./Orb.svelte";
   import PrivacyNote from "./PrivacyNote.svelte";
 
   // Only checked on iOS: elsewhere the camera may keep a copy.
@@ -22,7 +22,7 @@
 <div class="first">
   <div class="pictures">
     <p class="brand"><Mark />Lumos</p>
-    <Chalet live><span>État des lieux</span></Chalet>
+    <div class="orb"><Orb live /></div>
     <ul>
       {#each examples as { name, label } (name)}
         <li><Illustration {name} /><span>{label}</span></li>
@@ -61,9 +61,10 @@
   }
 
   /* As square as the first photo of the wall, smaller on a short screen. */
-  .pictures > :global(.chalet) {
-    border-radius: var(--radius-card);
+  .orb {
     flex: 1 0 9rem;
+    margin-top: 1.25rem; /* below the floating controls */
+    height: 0; /* the drawing follows the free height */
     max-height: min(100vw, 30rem);
   }
 
@@ -128,19 +129,19 @@
   }
 
   @media (max-height: 45rem) {
-    li :global(svg) {
-      height: 4.5rem;
+    ul {
+      --example-height: 4.5rem;
     }
   }
 
-  /* No room above the time. */
+  /* No room beside the orb. */
   @media (max-height: 38rem) {
     .brand {
       display: none;
     }
 
-    li :global(svg) {
-      height: 3.25rem;
+    ul {
+      --example-height: 3.25rem;
     }
 
     .text {
@@ -163,7 +164,7 @@
       min-width: 0;
     }
 
-    .pictures > :global(.chalet) {
+    .orb {
       flex-basis: 8rem;
     }
 

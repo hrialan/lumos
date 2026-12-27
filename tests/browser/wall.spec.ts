@@ -80,15 +80,15 @@ test("less than a day left is highlighted", async ({ page }) => {
   await take(page, "Heure", "1 heure");
   await take(page, "Un", "1 jour");
   await take(page, "Trois", "3 jours");
-  const blue = "rgb(155, 210, 251)";
-  await expect(photo(page, "Heure").locator("b")).toHaveCSS("color", blue);
+  const highlight = "rgb(127, 240, 224)";
+  await expect(photo(page, "Heure").locator("b")).toHaveCSS("color", highlight);
   await expect(photo(page, "Un").locator(".badge")).toHaveCSS(
     "background-color",
-    blue,
+    highlight,
   );
   await expect(photo(page, "Trois").locator(".badge")).not.toHaveCSS(
     "background-color",
-    blue,
+    highlight,
   );
   await expect(photo(page, "Un").locator("img")).toHaveCSS("opacity", "1");
 });
