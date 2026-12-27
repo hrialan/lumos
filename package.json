@@ -16,7 +16,9 @@
     "lint": "eslint .",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test:unit": "vitest run",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "icons": "node scripts/icons.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

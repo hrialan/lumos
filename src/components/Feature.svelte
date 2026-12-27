@@ -26,35 +26,26 @@
   }
 
   .tile {
-    --icon-size: 1.8rem;
-    --icon-stroke: 1.7;
+    --icon-size: 1.4rem;
+    --icon-stroke: 1.9;
     position: relative;
     display: grid;
     flex: none;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--action);
   }
 
-  /* A square of the "soon" colour, like the erased ones. */
   .tile::before {
     content: "";
     position: absolute;
-    right: 1px;
-    bottom: 1px;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 5px;
-    background: var(--soon);
+    inset: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--action) 14%, transparent);
   }
 
   .tile > :global(svg) {
     position: relative;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .tile::before {
-      opacity: 0.42;
-    }
   }
 </style>

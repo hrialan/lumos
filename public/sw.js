@@ -6,15 +6,13 @@
 //
 // To release: increment the number in CACHE. Settings shows it.
 // When adding a file to the app, list it in ASSETS (a test checks the list).
-const CACHE = "lumos-v5";
+const CACHE = "lumos-v6";
 const ASSETS = [
   "./",
   "./app.js",
   "./style.css",
   "./manifest.webmanifest",
   "./logo.svg",
-  "./chalet-day.webp",
-  "./chalet-night.webp",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",

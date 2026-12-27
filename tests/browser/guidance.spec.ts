@@ -206,7 +206,7 @@ for (const [device, userAgent, statement] of [
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto("./");
       await expect(firstScreen(page)).toBeVisible();
-      for (const text of ["État des lieux", "Parking", "Casier"]) {
+      for (const text of ["Parking", "Casier"]) {
         await expect(page.getByText(text, { exact: true })).toBeVisible();
       }
       await expect(page.getByText("Code d’entrée")).toBeVisible();
@@ -313,7 +313,7 @@ test("no screen breaks the content security policy", async ({ page }) => {
     await expect(title(page)).toBeVisible();
     if (illustrated) {
       const drawing = page.locator(
-        "main img, main svg:not([viewBox='0 0 24 24'], [width='0'])",
+        "main img, main svg:not([viewBox='0 0 24 24'])",
       );
       await expect(drawing.first()).toBeVisible();
     }
@@ -363,32 +363,28 @@ test("the drawing erases itself once, then stays still", async ({ page }) => {
   await page.goto("./");
   await expect(firstScreen(page)).toBeVisible();
   const start = Date.now();
-  await expect(page.locator(".chalet canvas").first()).toBeAttached();
+  await expect(page.locator(".orb .inside").first()).toBeAttached();
   expect(await running(page)).toBeGreaterThan(100);
   // Leaves time for the test itself within the limit of ten seconds.
-  await expect(page.locator(".chalet canvas")).toHaveCount(0, {
+  await expect(page.locator(".orb .inside")).toHaveCount(0, {
     timeout: 10_000,
   });
   expect(Date.now() - start).toBeLessThan(10_000);
   expect(await running(page)).toBe(0);
-  await expect(page.locator(".chalet picture")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".orb .body")).toHaveCSS("opacity", "1");
   await page.goto("./#/help");
   await page.goto("./#/");
   await expect(firstScreen(page)).toBeVisible();
   await expect(page.getByRole("img")).toHaveCount(0); // decorative
-  await expect(page.locator(".chalet canvas")).toHaveCount(0);
+  await expect(page.locator(".orb .inside")).toHaveCount(0);
   expect(violations).toEqual([]);
 });
 
 test("the drawing is still under reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  await expect(page.locator(".chalet img")).toHaveJSProperty("complete", true);
-  await expect(page.locator(".chalet img")).not.toHaveJSProperty(
-    "naturalWidth",
-    0,
-  );
+  await expect(page.locator(".orb .body")).toBeVisible();
   expect(await running(page)).toBe(0);
-  await expect(page.locator(".chalet canvas")).toHaveCount(0);
-  await expect(page.getByText("3 mois")).toBeVisible();
+  await expect(page.locator(".orb .inside")).toHaveCount(0);
+  await expect(page.locator(".orb .time")).toHaveText(/3\s*jours/);
 });

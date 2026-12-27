@@ -163,7 +163,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    border: 3px solid #19191b;
+    border: 3px solid #0c1a36;
     border-radius: inherit;
     box-shadow: inset 0 0 0 3px #fff;
   }
