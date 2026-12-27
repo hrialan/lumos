@@ -326,6 +326,36 @@ test("a deleted photo leaves the storage before its animation ends", async ({
   await expect(page.locator(".image canvas")).toHaveCount(36);
 });
 
+test.describe("while the original loads", () => {
+  // It would answer in place of the test.
+  test.use({ serviceWorkers: "block" });
+
+  test("the thumbnail shows until the original is ready", async ({ page }) => {
+    await page.goto("./");
+    await importPhotos(page, [jpeg, jpeg]);
+    await expect(thumbnails(page)).toHaveCount(2);
+    // The original takes a while to load.
+    let load = () => {};
+    const loading = new Promise<void>((resolve) => (load = resolve));
+    await page.route("**/slow", async (route) => {
+      await loading;
+      await route.fulfill({ contentType: "image/jpeg", body: jpeg.buffer });
+    });
+    await page.evaluate(() => {
+      const { createObjectURL } = URL;
+      URL.createObjectURL = (source) =>
+        source instanceof File ? "slow" : createObjectURL.call(URL, source);
+    });
+    await thumbnails(page).first().click();
+    const image = page.getByRole("img");
+    await expect(image).toHaveCSS("opacity", "0");
+    await expect(page.locator(".image img")).toHaveCount(2);
+    load();
+    await expect(image).toHaveCSS("opacity", "1");
+    await expect(page.locator(".image img")).toHaveCount(1);
+  });
+});
+
 test("arrow keys on the durations keep the same photo", async ({ page }) => {
   await page.goto("./");
   await importPhotos(page, [jpeg, png]);

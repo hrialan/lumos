@@ -8,10 +8,10 @@
   --muted: #4d5f80;
   --action: #1f5fe0; /* main button, selected duration */
   --on-action: #ffffff;
-  /* Close to erasure. Aqua, to stand out from the blue of
-     the controls. Never a text colour on the paper: 1.3:1. */
-  --soon: #7ff0e0;
-  --on-soon: #06243a;
+  /* Close to erasure. */
+  --soon: #1f5fe0;
+  --on-soon: #ffffff;
+  --soon-on-photo: #a8d1ff; /* the light of the orb, for text on a photo */
   --danger: #b3193a;
   /* Controls that float over the photos: frosted glass. */
   --float: rgb(244 248 255 / 84%);
@@ -24,6 +24,8 @@
   --radius: 1.25rem; /* photos and main buttons */
   --radius-group: 1.5rem;
   --radius-card: 1.75rem; /* albums and the first photo */
+  /* iOS blurs what is just below its status bar. */
+  --top: calc(env(safe-area-inset-top) * 1.15);
   --gap: 0.5rem; /* between the photos, and around them */
   /* The rounded face of the system, where there is one. */
   --display: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
@@ -53,6 +55,8 @@
     --muted: #9db0d3;
     --action: #84b6ff;
     --on-action: #06142f;
+    --soon: #84b6ff;
+    --on-soon: #06142f;
     --danger: #ff8fa0;
     --float: rgb(24 37 68 / 82%);
     --float-shadow:

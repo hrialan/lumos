@@ -16,7 +16,7 @@
   header {
     position: fixed;
     z-index: 2; /* above the statement written on the first photo */
-    top: calc(1rem + env(safe-area-inset-top));
+    top: calc(1rem + var(--top));
     right: max(1rem, 50vw - 31rem);
     display: flex;
     padding: 1px 4px;

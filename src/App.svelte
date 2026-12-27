@@ -57,7 +57,7 @@
   /* Photos go from edge to edge, below the status bar. */
   :global(.screen.bleed) {
     gap: 0;
-    padding: env(safe-area-inset-top) 0 0;
+    padding: var(--top) 0 0;
   }
 
   :global(.screen.with-bar:has(> .first)) {
@@ -82,6 +82,19 @@
   /* Settings and help: the title follows its narrow column. */
   :global(.screen:has(> .groups)) {
     width: min(100%, calc(40rem + 2 * var(--gutter)));
+  }
+
+  /* Opacity only: a transform would move the floating controls. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(main) {
+      animation: appear 0.18s ease-out;
+    }
+  }
+
+  @keyframes -global-appear {
+    from {
+      opacity: 0;
+    }
   }
 
   .toast {

@@ -72,6 +72,23 @@
     color: var(--ink);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    dialog {
+      animation: rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    dialog::backdrop {
+      animation: appear 0.2s ease-out;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(min(100%, 12rem));
+      opacity: 0;
+    }
+  }
+
   /* The backdrop alone does not separate two dark surfaces. */
   @media (prefers-color-scheme: dark) {
     dialog {
