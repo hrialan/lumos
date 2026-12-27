@@ -6,7 +6,6 @@
   import Empty from "../components/Empty.svelte";
   import FirstScreen from "../components/FirstScreen.svelte";
   import Icon from "../components/Icon.svelte";
-  import LatestPhoto from "../components/LatestPhoto.svelte";
   import PrivacyNote from "../components/PrivacyNote.svelte";
   import Reminders from "../components/Reminders.svelte";
   import SavedSheet from "../components/SavedSheet.svelte";
@@ -28,12 +27,6 @@
     ready && !wall && !library.photos.length && !library.albums.length,
   );
 
-  /** The most recent photo, unless the wall already shows it in front. */
-  const latest = $derived.by(() => {
-    const newest = library.photos.find((photo) => !photo.albumId);
-    return newest && photos.indexOf(newest) > 2 ? newest : undefined;
-  });
-
   let sheet = $state<"add" | "album" | null>(null);
   /** The photos taken in a row, until they are confirmed. */
   let series = $state<string[]>([]);
@@ -47,7 +40,7 @@
 
 {#snippet reminders()}<Reminders />{/snippet}
 
-<main class={["screen bleed with-bar", { latest }]}>
+<main class="screen bleed with-bar">
   <h1 class="visually-hidden">Photos</h1>
   <TopActions />
   {#if library.status === "unavailable"}
@@ -89,9 +82,6 @@
 </main>
 
 <BottomBar current={unused ? undefined : "photos"}>
-  {#snippet above()}
-    {#if latest}<LatestPhoto photo={latest} {photos} />{/if}
-  {/snippet}
   {#if unused}
     {@render camera()}
     {@render add()}
@@ -145,11 +135,6 @@
   .wall {
     position: relative;
     padding: var(--gap);
-  }
-
-  /* The end of the wall scrolls above the shortcut. */
-  main.latest {
-    padding-bottom: calc(var(--bar-height) + var(--bar-bottom) + 4.5rem);
   }
 
   .problem {

@@ -22,8 +22,6 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
 
 - Quick photos and albums: the next to expire first. The first photo is the
   largest, the next two are larger than the others (`tileSize`).
-- "Dernière photo" opens the most recent quick photo when it is not among those
-  three.
 - Photos of an album: in the order they were taken. Search: most recent first.
 - The time left is rounded down, so Lumos never promises more than what remains.
   Aqua marks less than 24 hours for a quick photo, less than 3 days for an album.

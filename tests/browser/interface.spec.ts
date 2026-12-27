@@ -83,7 +83,6 @@ for (const { width, height, text = 100 } of sizes) {
           ].map((el) => el.getBoundingClientRect().top);
           return Math.min(...tops) - Math.max(...bottoms);
         };
-        // The shortcut comes back down once the page has scrolled.
         await expect
           .poll(() => page.evaluate(measure), { message: name })
           .toBeGreaterThan(0);

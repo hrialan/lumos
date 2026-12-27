@@ -350,46 +350,6 @@ test("the last photo erases itself before the first screen", async ({
   await expect(firstScreen(page)).toBeVisible();
 });
 
-for (const [width, height] of [
-  [320, 568],
-  [390, 664],
-  [390, 844],
-] as const) {
-  test(`the latest photo is one tap away at ${width} x ${height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto("./");
-    const shortcut = page.getByRole("link", { name: "Dernière photo" });
-    await importPhotos(page, Array(3).fill(png));
-    await expect(thumbnails(page)).toHaveCount(3);
-    await expect(shortcut).toHaveCount(0); // among the first three
-    await importPhotos(page, Array(6).fill(png));
-    await expect(thumbnails(page)).toHaveCount(9);
-    await take(page, "Voiture", "30 jours", jpeg);
-    await page.reload();
-    await expect(shortcut).toBeInViewport({ ratio: 1 });
-    const hidden = await page.evaluate(() => {
-      const box = (element: Element) => element.getBoundingClientRect();
-      const link = box(document.querySelector("a.floating")!);
-      return [...document.querySelectorAll(".badge, .countdown > *")].filter(
-        (element) => {
-          const { top, bottom, left, right } = box(element);
-          return (
-            bottom > link.top &&
-            top < link.bottom &&
-            right > link.left &&
-            left < link.right
-          );
-        },
-      ).length;
-    });
-    expect(hidden).toBe(0);
-    await shortcut.click();
-    await expect(page.getByRole("button", { name: "Voiture" })).toBeVisible();
-  });
-}
-
 test("an album reminder lies below the first photo", async ({ page }) => {
   await page.clock.install();
   await createAlbum(page, "Vacances", "1 semaine");
