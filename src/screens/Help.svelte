@@ -1,42 +1,58 @@
 <script lang="ts">
   import Feature from "../components/Feature.svelte";
-  import Group from "../components/Group.svelte";
   import Icon from "../components/Icon.svelte";
   import PrivacyNote from "../components/PrivacyNote.svelte";
   import ScreenHeader from "../components/ScreenHeader.svelte";
-  import { deviceName, mobileSystem } from "../lib/platform.ts";
+  import { deviceName, isInstalled, mobileSystem } from "../lib/platform.ts";
 
-  const system = mobileSystem();
-  const ios = system === "ios";
+  const ios = mobileSystem() === "ios";
 
   const questions = [
     {
-      title: "Comment garder une photo ?",
-      answer: ios
-        ? "Ouvre-la, touche Partager, puis « Enregistrer l’image ». Pour un album, utilise Exporter."
-        : "Ouvre-la, puis choisis Partager pour l’enregistrer hors de Lumos. Pour un album, utilise Exporter.",
-      open: true,
+      title: "Pourquoi ne pas utiliser ma galerie\u00a0?",
+      answer:
+        "Une photo y reste jusqu’à ce que tu la supprimes. Dans Lumos, elle s’efface sans que tu aies à y penser.",
     },
     {
-      title: `Et si mon ${deviceName} est presque plein ?`,
-      answer: `${ios ? "iOS" : "Le système"} peut alors effacer les données des apps web, dont Lumos. Pense à exporter les photos importantes, comme celles d’un état des lieux.`,
-      open: true,
+      title: "Et si j’importe une photo de ma galerie\u00a0?",
+      answer:
+        "Lumos en fait une copie. L’original reste dans ta galerie\u00a0: à toi de le supprimer.",
     },
-    // Only phones and tablets are offered the installation.
-    ...(system
+    {
+      title: "Peut-on récupérer une photo effacée\u00a0?",
+      answer: "Non, Lumos n’a pas de corbeille.",
+    },
+    {
+      title: "Et si Lumos est fermé à ce moment-là\u00a0?",
+      answer: "La photo s’efface dès que tu rouvres Lumos.",
+    },
+    {
+      title: "Y a-t-il un rappel avant l’effacement\u00a0?",
+      answer:
+        "Pour un album, un rappel s’affiche dans Lumos trois jours avant. Il n’y a pas de notification\u00a0: pense à ouvrir l’app.",
+    },
+    {
+      title: "Puis-je perdre mes photos plus tôt\u00a0?",
+      answer: `Oui. ${ios ? "iOS" : "Le système"} peut effacer les données de Lumos si le stockage est presque plein. Exporte ce qui est important, comme un état des lieux.`,
+    },
+    // The installed app is exempt from this limit.
+    ...(ios && !isInstalled()
       ? [
           {
-            title: "Pourquoi installer l’app ?",
-            answer: ios
-              ? "Elle s’ouvre en plein écran, fonctionne sans réseau et iOS conserve mieux ses données que celles d’un site."
-              : "Elle s’ouvre en plein écran et fonctionne sans réseau.",
+            title: "Et dans Safari, sans installer Lumos\u00a0?",
+            answer:
+              "Tes photos peuvent être effacées si tu n’ouvres pas Lumos pendant 7\u00a0jours. Installe l’app avant de t’en servir.",
           },
         ]
       : []),
     {
-      title: `Que se passe-t-il si je change d’${deviceName} ?`,
+      title: "Quelqu’un d’autre peut-il voir mes photos\u00a0?",
+      answer: `Pas par Internet. Mais Lumos n’a pas de code\u00a0: une personne qui utilise ton ${deviceName} déverrouillé peut l’ouvrir.`,
+    },
+    {
+      title: `Et si je change d’${deviceName}\u00a0?`,
       answer:
-        "Ne compte pas sur le transfert : exporte avant ce dont tu as encore besoin.",
+        "Tes photos risquent de ne pas suivre. Avant de changer, exporte celles dont tu as encore besoin.",
     },
   ];
 </script>
@@ -47,34 +63,54 @@
     back={{ href: "#/", label: "Retour aux photos" }}
   />
   <div class="groups">
-    <Group title="Le principe">
-      <div class="principle">
-        <Feature
-          icon="camera"
-          title="Photographie"
-          text="Ce que tu dois retenir, pas ce que tu veux garder."
-        />
-        <Feature
-          icon="timer"
-          title="Lumos compte les jours"
-          text="Le temps restant s’affiche sur chaque photo."
-        />
-        <Feature
-          icon="trash"
-          title="Elle s’efface"
-          text="Et ta galerie n’a jamais été touchée."
-        />
-      </div>
-    </Group>
-    <Group title="Confidentialité"><PrivacyNote detailed /></Group>
-    <Group title="Questions">
-      {#each questions as { title, answer, open } (title)}
-        <details {open}>
+    <section>
+      <h2>Lire tes photos</h2>
+      <Feature
+        icon="timer"
+        title="Le temps affiché"
+        text="Ce qu’il reste avant que la photo s’efface."
+      />
+      <Feature
+        icon="grow"
+        title="La taille"
+        text="Les prochaines à s’effacer sont les plus grandes."
+      />
+      <Feature
+        icon="first"
+        title="L’ordre"
+        text="La prochaine à s’effacer est toujours en haut."
+      />
+    </section>
+    <div class="privacy"><PrivacyNote look="block" /></div>
+    <section>
+      <h2>Garder une photo</h2>
+      <Feature
+        icon="plus"
+        title="Quelques jours de plus"
+        text="Ouvre-la et change sa durée, jusqu’à 30&nbsp;jours après l’ajout."
+      />
+      <Feature
+        icon="albums"
+        title="Plusieurs mois"
+        text="Déplace-la dans un album, jusqu’à un an après sa création."
+      />
+      <Feature
+        icon="share"
+        title="Pour toujours"
+        text={ios
+          ? "Touche Partager, puis «\u00a0Enregistrer l’image\u00a0»."
+          : "Touche Partager et enregistre-la hors de Lumos."}
+      />
+    </section>
+    <section class="questions">
+      <h2>Questions</h2>
+      {#each questions as { title, answer } (title)}
+        <details>
           <summary>{title}<Icon name="next" /></summary>
-          <p class="muted small">{answer}</p>
+          <p class="muted">{answer}</p>
         </details>
       {/each}
-    </Group>
+    </section>
     <a href="#/intro/">Revoir l’introduction</a>
   </div>
 </main>
@@ -86,14 +122,22 @@
     margin-top: 0.5rem;
   }
 
-  .principle {
+  section {
     display: grid;
     gap: 1.1rem;
-    padding: 1.1rem 1rem;
   }
 
-  details + details {
-    border-top: 1px solid var(--edge);
+  .privacy {
+    border-radius: var(--radius-group);
+    background: var(--fill);
+  }
+
+  .questions {
+    gap: 0;
+  }
+
+  details {
+    border-bottom: 1px solid var(--edge);
   }
 
   summary {
@@ -104,7 +148,8 @@
     justify-content: space-between;
     gap: 0.75rem;
     min-height: 3.375rem;
-    padding: 0.4rem 1rem;
+    padding: 0.4rem 0;
+    font-weight: 600;
     list-style: none;
     cursor: pointer;
   }
@@ -127,14 +172,13 @@
   }
 
   details p {
-    padding: 0 1rem 1rem;
+    padding: 0 0 1rem;
   }
 
   a {
     display: grid;
     place-items: center;
     min-height: 44px;
-    font-weight: 500;
-    text-decoration: none;
+    font-weight: 600;
   }
 </style>

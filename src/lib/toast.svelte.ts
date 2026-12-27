@@ -12,4 +12,8 @@ export const toast = {
     clearTimeout(timer);
     timer = setTimeout(() => (message = ""), 6000);
   },
+  clear() {
+    clearTimeout(timer);
+    message = "";
+  },
 };

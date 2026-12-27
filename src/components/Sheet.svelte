@@ -7,12 +7,20 @@
   let {
     title,
     onclose,
+    media,
     children,
-  }: { title: string; onclose: () => void; children: Snippet } = $props();
+  }: {
+    title: string;
+    onclose: () => void;
+    /** Shown above the title. */
+    media?: Snippet;
+    children: Snippet;
+  } = $props();
 
   const titleId = $props.id();
   const open: Attachment<HTMLDialogElement> = (dialog) => {
     const opener = document.activeElement;
+    toast.clear(); // an earlier message is not about this sheet
     dialog.showModal();
     return () => {
       dialog.close();
@@ -26,6 +34,8 @@
   {@attach open}
   aria-labelledby={titleId}
   oncancel={(event) => {
+    // The cancellation of a file input bubbles up to here.
+    if (event.target !== event.currentTarget) return;
     event.preventDefault();
     onclose();
   }}
@@ -34,6 +44,7 @@
   }}
 >
   <div class="content">
+    {@render media?.()}
     <header>
       <!-- Otherwise the close button opens with a focus ring. -->
       <!-- svelte-ignore a11y_autofocus -->
@@ -56,29 +67,26 @@
     margin: auto auto 0;
     padding: 0;
     border: 0;
-    border-radius: var(--radius-group) var(--radius-group) 0 0;
+    border-radius: 2rem 2rem 0 0;
     background: var(--paper);
     color: var(--ink);
   }
 
-  /* Lighter than the screen it covers, which is black. */
+  /* The backdrop alone does not separate two dark surfaces. */
   @media (prefers-color-scheme: dark) {
     dialog {
-      --paper: #1c1c1e;
-      --surface: #2c2c2e;
-      --fill: #38383a;
-      --edge: #48484a;
+      box-shadow: 0 0 0 1px var(--edge);
     }
   }
 
   dialog::backdrop {
-    background: rgb(0 0 0 / 50%);
+    background: rgb(30 16 8 / 50%);
   }
 
   .content {
     display: grid;
     gap: 1rem;
-    padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+    padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
   }
 
   header {
@@ -102,7 +110,7 @@
   @media (min-width: 40rem) {
     dialog {
       margin: auto;
-      border-radius: var(--radius-group);
+      border-radius: 2rem;
     }
   }
 </style>

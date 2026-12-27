@@ -56,11 +56,6 @@
     gap: 0.5rem;
   }
 
-  .field {
-    border-color: transparent;
-    background: var(--fill);
-  }
-
   .field:focus-visible {
     outline-width: 2px;
     outline-offset: -2px;

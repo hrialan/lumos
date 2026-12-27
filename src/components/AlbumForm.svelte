@@ -53,12 +53,15 @@
       />
     </label>
     <DurationPicker
-      legend="Supprimer automatiquement après"
+      legend="L’album s’efface après"
       durations={ALBUM_DURATIONS}
       {start}
       now={library.now}
       bind:value={duration}
     />
+    <p class="muted small">
+      Besoin de ces photos plus longtemps&nbsp;? Exporte l’album avant la fin.
+    </p>
     <button class="button primary" disabled={!name.trim()}>
       {edited ? "Enregistrer" : "Créer l’album"}
     </button>

@@ -60,15 +60,12 @@
       </label>
       <label>
         <input type="radio" name="format" value="images" bind:group={format} />
-        Des images séparées
+        Des photos séparées
       </label>
     </fieldset>
   {/if}
   {#if failed}
-    <p role="alert">
-      L’export a échoué. Aucun fichier n’a été envoyé et tes photos sont
-      toujours dans Lumos.
-    </p>
+    <p role="alert">L’export a échoué. Tes photos sont toujours dans Lumos.</p>
   {/if}
   <button class="button primary" disabled={!files || failed} onclick={share}>
     {#if !files && !failed}
@@ -85,7 +82,7 @@
     padding: 0.25rem 1rem;
     border: 0;
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--fill);
   }
 
   label {
@@ -99,6 +96,6 @@
     width: 1.25rem;
     height: 1.25rem;
     margin: 0;
-    accent-color: var(--accent);
+    accent-color: var(--action);
   }
 </style>

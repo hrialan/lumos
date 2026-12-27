@@ -4,7 +4,12 @@ import * as store from "./db.ts";
 import type { Album, Database, Original, Photo } from "./db.ts";
 import { formatDate, plural } from "./format.ts";
 import { readImage } from "./images.ts";
-import { DEFAULT_QUICK_DURATION, isExpired } from "./retention.ts";
+import {
+  byDeadline,
+  DEFAULT_QUICK_DURATION,
+  isExpired,
+  needsReminder,
+} from "./retention.ts";
 import type { PhotoList } from "./router.svelte.ts";
 import { matches } from "./search.ts";
 import { toast } from "./toast.svelte.ts";
@@ -18,9 +23,11 @@ function isFull(error: unknown): boolean {
 }
 
 function explain(error: unknown): string {
-  if (isFull(error)) return "Le stockage est plein : rien n’a été enregistré.";
+  if (isFull(error)) {
+    return "Le stockage est plein\u00a0: la modification n’a pas été enregistrée.";
+  }
   if (error instanceof store.MissingItemError) {
-    return "Cet élément a expiré ou a été supprimé.";
+    return "Cette photo ou cet album n’existe plus.";
   }
   return "L’opération a échoué. Réessaie.";
 }
@@ -35,19 +42,28 @@ class Library {
   #storedAlbums = $state.raw<Album[]>([]);
   #db: Database | undefined;
 
-  /** Newest first. */
+  /** Next to expire first. */
   albums = $derived(
     this.#storedAlbums
       .filter((album) => !isExpired(album.expiresAt, this.now))
-      .sort((a, b) => b.createdAt - a.createdAt),
+      .sort((a, b) => a.expiresAt - b.expiresAt || a.createdAt - b.createdAt),
   );
   #albumsById = $derived(new Map(this.albums.map((a) => [a.id, a])));
-  // Filtered here too, so that a late purge never shows an expired photo.
+  /** Newest first. Filtered here too, so that a late purge never shows an expired photo. */
   photos = $derived(
     this.#storedPhotos
       .filter((photo) => !isExpired(this.deadline(photo), this.now))
       .sort((a, b) => b.addedAt - a.addedAt),
   );
+
+  /** The albums close to their deadline that hold something to export. */
+  reminders = $derived.by(() => {
+    const filled = new Set(this.photos.map((photo) => photo.albumId));
+    return this.albums.filter(
+      ({ id, expiresAt }) =>
+        filled.has(id) && needsReminder(expiresAt, this.now),
+    );
+  });
 
   album(id: string | null): Album | undefined {
     return id === null ? undefined : this.#albumsById.get(id);
@@ -64,7 +80,9 @@ class Library {
 
   /** The photos of a list, in display order. */
   list(list: PhotoList): Photo[] {
-    if (list.kind === "quick") return this.photos.filter((p) => !p.albumId);
+    if (list.kind === "quick") {
+      return this.photos.filter((photo) => !photo.albumId).sort(byDeadline);
+    }
     if (list.kind === "album") {
       return this.photos
         .filter((photo) => photo.albumId === list.id)
@@ -167,18 +185,26 @@ class Library {
     return done;
   }
 
-  /** Adds the files one by one and returns how many were saved. */
-  async add(files: File[], albumId: string | null): Promise<number> {
-    let added = 0;
+  /**
+   * Adds the files one by one and returns the ids of the saved photos. Failures
+   * are always reported, successes only when `report` is set.
+   */
+  async add(
+    files: File[],
+    albumId: string | null,
+    report = false,
+  ): Promise<string[]> {
+    const added: string[] = [];
     let reason = "";
     for (const file of files) {
       try {
+        const id = crypto.randomUUID();
         const now = Date.now();
         const { thumb, takenAt, ...original } = await readImage(file, now);
         await store.savePhoto(
           this.#database,
           {
-            id: crypto.randomUUID(),
+            id,
             albumId,
             addedAt: now,
             takenAt,
@@ -188,7 +214,7 @@ class Library {
           },
           original,
         );
-        added++;
+        added.push(id);
       } catch (error) {
         if (isFull(error)) {
           reason = "Le stockage est plein. ";
@@ -200,13 +226,19 @@ class Library {
         }
       }
     }
-    const failed = files.length - added;
+    const failed = files.length - added.length;
+    const message: string[] = [];
+    if (added.length && report) {
+      const count = plural(added.length, "photo ajoutée", "photos ajoutées");
+      message.push(`${count}.`);
+    }
     if (failed) {
-      const count = plural(failed, "image n’a", "images n’ont");
-      toast.show(
+      const count = plural(failed, "photo n’a", "photos n’ont");
+      message.push(
         `${reason}${count} pas pu être ajoutée${failed > 1 ? "s" : ""}.`,
       );
     }
+    if (message.length) toast.show(message.join(" "));
     this.now = Date.now();
     await this.#refresh().catch(() => {});
     return added;
@@ -221,7 +253,9 @@ class Library {
   }
 
   setPhotoDuration(id: string, duration: number) {
-    return this.#change((db) => store.setQuickDuration(db, id, duration));
+    return this.#change((db) =>
+      store.setQuickDuration(db, id, duration, Date.now()),
+    );
   }
 
   /** `albumId` null moves the photo back to the quick photos. */

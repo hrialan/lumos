@@ -51,7 +51,7 @@
     padding: 0 1rem;
     border: 0;
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--fill);
   }
 
   legend {
@@ -62,8 +62,9 @@
 
   label {
     display: flex;
+    flex-wrap: wrap; /* the date, when the text is enlarged */
     align-items: center;
-    gap: 0.75rem;
+    column-gap: 0.75rem;
     min-height: 44px;
     clear: both;
   }
@@ -84,7 +85,7 @@
     width: 1.25rem;
     height: 1.25rem;
     margin: 0;
-    accent-color: var(--accent);
+    accent-color: var(--action);
   }
 
   .muted {

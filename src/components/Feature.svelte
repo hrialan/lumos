@@ -1,21 +1,12 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
 
-  let {
-    icon,
-    title,
-    text,
-    tone = "accent",
-  }: {
-    icon: IconName;
-    title: string;
-    text: string;
-    tone?: "accent" | "neutral" | "privacy" | "padlock";
-  } = $props();
+  let { icon, title, text }: { icon: IconName; title: string; text: string } =
+    $props();
 </script>
 
 <div class="feature">
-  <span class={["tile", tone]}><Icon name={icon} /></span>
+  <span class="tile"><Icon name={icon} /></span>
   <p>
     <strong>{title}</strong>
     <span class="muted small">{text}</span>
@@ -25,43 +16,45 @@
 <style>
   .feature {
     display: flex;
-    align-items: flex-start;
-    gap: 1rem;
+    align-items: center;
+    gap: 0.875rem;
   }
 
   p {
     display: grid;
-    gap: 2px;
+    gap: 1px;
   }
 
   .tile {
-    --icon-size: 1.5rem;
+    --icon-size: 1.8rem;
+    --icon-stroke: 1.7;
+    position: relative;
     display: grid;
     flex: none;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 0.8rem;
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
-  .neutral {
-    background: var(--fill);
-    color: var(--ink);
+  /* A square of the "soon" colour, like the erased ones. */
+  .tile::before {
+    content: "";
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 5px;
+    background: var(--soon);
   }
 
-  .privacy {
-    background: var(--privacy-soft);
-    color: var(--privacy);
+  .tile > :global(svg) {
+    position: relative;
   }
 
-  .padlock {
-    --icon-size: 1.7rem;
-    --icon-stroke: 1.9;
-    width: 3rem;
-    height: 3rem;
-    background: #1b7a3d;
-    color: #fff;
+  @media (prefers-color-scheme: dark) {
+    .tile::before {
+      opacity: 0.42;
+    }
   }
 </style>
