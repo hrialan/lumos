@@ -129,3 +129,19 @@ test("the strip of a few photos is centred on each of them", async ({
     expect(first.x + last.x + last.width).toBeCloseTo(390, 0);
   }
 });
+
+test("iOS draws no dark square over a tapped control", async ({
+  page,
+  browserName,
+}) => {
+  await page.goto("./");
+  const camera = page.getByLabel("Prendre une photo");
+  // The input is on top of the round button.
+  await expect(camera).toHaveCSS("border-radius", "999px");
+  // Only WebKit on iOS has the property, and Chromium.
+  if (browserName === "chromium")
+    await expect(camera).toHaveCSS(
+      "-webkit-tap-highlight-color",
+      "rgba(0, 0, 0, 0)",
+    );
+});

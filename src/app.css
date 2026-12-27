@@ -126,6 +126,10 @@ a {
   color: inherit;
 }
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
@@ -163,6 +167,11 @@ a {
   :is(.button, .icon-button, .floating, .press):active {
     scale: 0.96;
   }
+}
+
+/* The others, in place of the dark rectangle that iOS draws. */
+:is(a, button):not(.button, .icon-button, .floating, .press):active {
+  opacity: 0.55;
 }
 
 .icon-button {

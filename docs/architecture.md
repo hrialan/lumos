@@ -57,7 +57,7 @@ the introduction completed, unless they set `introSeen: false` (`helpers.ts`).
 PNG icons have no rounded corners, because each system applies its own mask, and are
 opaque: iOS shows transparent pixels in black. In `icon-maskable-512.png`, the drawing
 is smaller, to stay whole in the circle that Android may cut out (80% of the width).
-The drawing is a photo of a mountain that erases itself, with the track of a skier:
+The drawing fills the icon: a photo of a mountain that erases itself, with the track of a skier:
 the idea of Lumos came on the slopes. `Mark.svelte` is a one-colour version for small
 sizes.
 
