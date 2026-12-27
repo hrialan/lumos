@@ -11,7 +11,7 @@
 </script>
 
 <ul class={list.kind}>
-  {#each photos as photo (photo.id)}
+  {#each photos as photo, index (photo.id)}
     {const deadline = $derived(library.deadline(photo))}
     <li>
       <a
@@ -19,13 +19,16 @@
         href={photoHref(list, photo.id)}
         aria-label={describePhoto(photo, deadline, library.now)}
       >
-        <Thumbnail bytes={photo.thumb} />
+        <Thumbnail bytes={photo.thumb} rank={index} />
         <!-- In an album, every photo shares the date shown in the header. -->
         {#if list.kind !== "album"}
           <TimeBadge expiresAt={deadline} inAlbum={photo.albumId !== null} />
         {/if}
       </a>
       {#if list.kind === "search"}
+        {#if photo.note}
+          <p class="note found" aria-hidden="true">{photo.note}</p>
+        {/if}
         <p>
           {library.album(photo.albumId)?.name ?? "Photos rapides"}
         </p>
@@ -71,6 +74,15 @@
     margin: 0.4rem 0 0.25rem;
     color: var(--muted);
     font-size: 0.875rem;
+  }
+
+  .found {
+    margin-bottom: 0;
+    color: var(--ink);
+  }
+
+  .found + p {
+    margin-top: 0;
   }
 
   .note {

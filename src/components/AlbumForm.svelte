@@ -10,10 +10,13 @@
   let {
     album,
     onclose,
+    oncreated = (id) => router.push(listHref({ kind: "album", id })),
     ondelete,
   }: {
     album?: Album;
     onclose: () => void;
+    /** Opens the new album by default. */
+    oncreated?: (id: string) => void;
     /** Adds a button that asks to delete the album. */
     ondelete?: () => void;
   } = $props();
@@ -36,7 +39,7 @@
       return;
     }
     const id = await library.createAlbum(trimmed, duration);
-    if (id) router.push(listHref({ kind: "album", id }));
+    if (id) oncreated(id);
   }
 </script>
 

@@ -1,18 +1,39 @@
 <script lang="ts">
-  let { bytes }: { bytes: ArrayBuffer } = $props();
+  import { forgetThumb, thumbUrl } from "../lib/thumbs.ts";
 
-  let url = $state("");
-  // Before the first render, and decoded with it: no blank frame.
-  $effect.pre(() => {
-    const created = URL.createObjectURL(
-      new Blob([bytes], { type: "image/jpeg" }),
-    );
-    url = created;
-    return () => URL.revokeObjectURL(created);
+  let {
+    bytes,
+    rank = 0,
+  }: {
+    bytes: ArrayBuffer;
+    /** Position in a long list: only the first screen is decoded at once. */
+    rank?: number;
+  } = $props();
+
+  const FIRST_SCREEN = 12;
+
+  let retried = $state(false);
+  // Read again after a retry.
+  const url = $derived.by(() => {
+    void retried;
+    return thumbUrl(bytes);
   });
+
+  /** iOS can drop the URLs of an app left in the background. */
+  function retry() {
+    if (retried) return;
+    forgetThumb(bytes, url);
+    retried = true;
+  }
 </script>
 
-{#if url}<img src={url} alt="" decoding="sync" />{/if}
+<img
+  src={url}
+  alt=""
+  loading={rank < FIRST_SCREEN ? "eager" : "lazy"}
+  decoding={rank < FIRST_SCREEN ? "sync" : "async"}
+  onerror={retry}
+/>
 
 <style>
   img {

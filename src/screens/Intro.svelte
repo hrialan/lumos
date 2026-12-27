@@ -287,4 +287,10 @@
       border-radius: 1.75rem;
     }
   }
+
+  /* The snow of the logo is as light as the page. */
+  img[src="logo.svg"] {
+    border-radius: 22.7%;
+    box-shadow: 0 6px 20px rgb(18 42 134 / 22%);
+  }
 </style>

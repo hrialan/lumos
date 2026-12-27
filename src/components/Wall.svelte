@@ -7,6 +7,7 @@
   import { erase } from "../lib/erase.ts";
   import { formatDateTime, formatRemainingInWords } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
+  import { isExpired } from "../lib/retention.ts";
   import { photoHref } from "../lib/router.svelte.ts";
   import { toast } from "../lib/toast.svelte.ts";
   import { tileSize } from "../lib/wall.ts";
@@ -31,13 +32,16 @@
   const still = () => prefersReducedMotion.current;
   let list = $state<HTMLElement>();
 
-  // Photos leave this screen only by expiring.
-  let shown: string[] = [];
+  // A photo leaves by expiring, or deleted from the sheet that confirms it.
+  let shown: Photo[] = [];
   $effect.pre(() => {
     const ids = photos.map(({ id }) => id);
-    const before = shown;
-    shown = ids;
-    if (before.every((id) => ids.includes(id))) return;
+    const before = shown.map(({ id }) => id);
+    const gone = shown.filter(({ id }) => !ids.includes(id));
+    shown = photos;
+    if (!gone.length) return;
+    if (!gone.some((photo) => isExpired(library.deadline(photo), library.now)))
+      return;
     toast.show("Une photo s’est effacée.");
     // Read before the change reaches the page, which would lose the focus.
     const focused = document.activeElement?.closest<HTMLElement>("[data-id]");
@@ -84,7 +88,7 @@
               {#if photo.note}<span class="note">{photo.note}</span>{/if}
             </Countdown>
           {:else}
-            <Thumbnail bytes={photo.thumb} />
+            <Thumbnail bytes={photo.thumb} rank={index} />
             <TimeBadge expiresAt={library.deadline(photo)} />
           {/if}
         </a>

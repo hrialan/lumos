@@ -26,6 +26,8 @@
   } = $props();
 
   let saving = $state(false);
+  /** Such as "3/15", when there are several files. */
+  let progress = $state("");
   // Fixed when the input opens: the photo goes where the user asked for it.
   let destination: string | null = null;
 
@@ -35,8 +37,16 @@
     if (!files.length) return onfinish?.();
     saving = true;
     // A photo just taken shows by itself, imported ones are counted.
-    const added = await library.add(files, destination, source === "import");
+    const added = await library.add(
+      files,
+      destination,
+      source === "import",
+      (done) => {
+        progress = files.length > 1 ? `${done + 1}/${files.length}` : "";
+      },
+    );
     saving = false;
+    progress = "";
     input.value = ""; // the same file can be chosen again
     if (added.length) onadded?.(added);
     onfinish?.();
@@ -60,9 +70,13 @@
     onchange={add}
     oncancel={onfinish}
   />
-  <Icon name={icon} />
+  {#if progress && look === "round"}
+    <span class="progress" aria-hidden="true">{progress}</span>
+  {:else}
+    <Icon name={icon} />
+  {/if}
   <span class={{ "visually-hidden": look === "round" }}>
-    {saving ? "Enregistrement…" : label}
+    {saving ? `Enregistrement… ${progress}` : label}
   </span>
 </label>
 
@@ -77,6 +91,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    border-radius: inherit;
     opacity: 0;
     cursor: inherit;
   }
@@ -99,7 +114,13 @@
     outline-offset: 3px;
   }
 
-  label:has(:disabled) {
+  .progress {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  label:has(:disabled):not(:has(.progress)) {
     opacity: 0.45;
     cursor: default;
   }
