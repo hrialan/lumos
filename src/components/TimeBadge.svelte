@@ -28,7 +28,10 @@
     border-radius: 999px;
     background: rgb(16 17 22 / 74%);
     color: #fff;
-    font-size: var(--badge-size, 0.875rem);
+    font-size: var(
+      --badge-size,
+      min(0.875rem, 6.5vw)
+    ); /* enlarged text stays within a small photo */
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
