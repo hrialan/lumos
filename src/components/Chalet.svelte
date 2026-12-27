@@ -196,7 +196,7 @@
     font-family: var(--display);
     grid-area: 2 / 1;
     margin-left: -0.05em;
-    font-size: min(4.5rem, 18.5vw);
+    font-size: min(4.5rem, 17.5vw);
     font-weight: 700;
     letter-spacing: -0.045em;
     line-height: 1;

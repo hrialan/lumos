@@ -18,12 +18,20 @@
     plain?: boolean;
     children?: Snippet;
   } = $props();
+
+  const time = $derived(formatCountdown(expiresAt, library.now));
 </script>
 
 <div class={["countdown", { plain }]}>
   <span class="label">S’efface dans</span>
-  <b class={{ soon: isSoon(expiresAt, library.now, inAlbum) }}>
-    {formatCountdown(expiresAt, library.now)}
+  <!-- "365 jours" has to fit in the width of a small phone. -->
+  <b
+    class={{
+      soon: isSoon(expiresAt, library.now, inAlbum),
+      long: time.length > 8,
+    }}
+  >
+    {time}
   </b>
   {@render children?.()}
 </div>
@@ -34,7 +42,7 @@
     position: relative;
     display: grid;
     justify-items: start;
-    padding: 5rem 1.25rem 1.125rem;
+    padding: 5rem min(1.25rem, 4.5vw) 1.125rem;
     background: linear-gradient(
       transparent,
       rgb(var(--shade) / 18%) 1.75rem,
@@ -48,12 +56,16 @@
   b {
     font-family: var(--display);
     margin-left: -0.04em;
-    font-size: var(--countdown-size, min(5rem, 20.5vw));
+    font-size: var(--countdown-size, min(5rem, 18.5vw));
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.045em;
     line-height: 1;
     white-space: nowrap;
+  }
+
+  .long {
+    font-size: var(--countdown-size, min(5rem, 16.5vw));
   }
 
   .soon {
