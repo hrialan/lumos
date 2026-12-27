@@ -30,6 +30,7 @@ time. It is an installable web app, in French.
   reminder shows three days before the end, and an album can be exported as a ZIP.
 - **Private**: photos stay on the device. There is no account, no server and no
   tracking, and a content security policy blocks requests to other origins.
+- **Series**: chain photos from the system camera, or import many at once.
 - **Offline**: once installed, it works without a network.
 - **Accessible**: keyboard, screen readers, text enlarged to 200%, reduced motion,
   light and dark themes.

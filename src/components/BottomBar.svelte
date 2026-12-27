@@ -6,13 +6,10 @@
 
   let {
     current,
-    above,
     children,
   }: {
     /** Shows the navigation, with this section selected. */
     current?: "photos" | "albums";
-    /** Floats above the navigation. */
-    above?: Snippet;
     children: Snippet;
   } = $props();
 
@@ -24,7 +21,6 @@
 
 <div class="bar">
   <div class={["content", { alone: !current }]}>
-    {@render above?.()}
     {#if current}
       <nav aria-label="Bibliothèque">
         {#each sections as { name, href, label } (name)}
@@ -52,7 +48,6 @@
   }
 
   .content {
-    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;

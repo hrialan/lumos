@@ -22,8 +22,6 @@ IndexedDB database `lumos`, version 2. Times are epoch milliseconds.
 
 - Quick photos and albums: the next to expire first. The first photo is the
   largest, the next two are larger than the others (`tileSize`).
-- "Dernière photo" opens the most recent quick photo when it is not among those
-  three.
 - Photos of an album: in the order they were taken. Search: most recent first.
 - The time left is rounded down, so Lumos never promises more than what remains.
   Aqua marks less than 24 hours for a quick photo, less than 3 days for an album.
@@ -88,7 +86,10 @@ the site data, which deletes the photos.
   The installed app is exempt. Help and the installation step say so.
 - Nothing is sent outside the app before a deadline: reminders only show in Lumos.
 - The erasure on screen is visual. The photo is deleted from storage before it plays.
-- iOS gives one photo per camera opening. If it discards the page meanwhile, that
+- A web page gets one photo per opening of the system camera, and can only open it
+  again after a tap. Hence "Encore une photo", which chains them, and the import of
+  many photos taken with the camera app. Each photo is stored as soon as it is taken,
+  before the series is confirmed. If the system discards the page meanwhile, that
   photo must be taken again.
 - An export is prepared in memory, so a very large album can fail. No partial file
   is produced. A ZIP of about 100 photos worked on an iPhone (December 2026).

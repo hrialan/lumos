@@ -3,6 +3,7 @@
   import AlbumForm from "../components/AlbumForm.svelte";
   import BackLink from "../components/BackLink.svelte";
   import BottomBar from "../components/BottomBar.svelte";
+  import BulkImport from "../components/BulkImport.svelte";
   import ConfirmDelete from "../components/ConfirmDelete.svelte";
   import Countdown from "../components/Countdown.svelte";
   import Cover from "../components/Cover.svelte";
@@ -10,6 +11,7 @@
   import ExportSheet from "../components/ExportSheet.svelte";
   import Icon from "../components/Icon.svelte";
   import PhotoGrid from "../components/PhotoGrid.svelte";
+  import SavedSheet from "../components/SavedSheet.svelte";
   import { formatDay, plural } from "../lib/format.ts";
   import { library } from "../lib/library.svelte.ts";
   import { router } from "../lib/router.svelte.ts";
@@ -19,6 +21,13 @@
   const album = $derived(library.album(id));
   const photos = $derived(library.list({ kind: "album", id }));
   let sheet = $state<"edit" | "export" | "delete" | null>(null);
+  /** The photos taken in a row, until they are confirmed. */
+  let series = $state<string[]>([]);
+  const saved = $derived(
+    photos
+      .filter(({ id }) => series.includes(id))
+      .sort((a, b) => a.addedAt - b.addedAt),
+  );
   const close = () => (sheet = null);
   const [cover] = $derived(photos);
   const day = $derived(formatDay(album?.expiresAt ?? 0, library.now));
@@ -28,8 +37,9 @@
     if (await library.deleteAlbum(id)) router.replace("#/albums");
   }
 
-  function showLast() {
-    // The new photo is the last one: keep it in view during an inventory.
+  function confirm() {
+    series = [];
+    // The new photos are the last ones: show where they are.
     requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight));
   }
 </script>
@@ -62,6 +72,7 @@
     {:else}
       <Empty title="Aucune photo dans cet album">
         <p>Toutes ses photos s’effaceront ensemble, le {day}.</p>
+        <BulkImport albumId={id} />
       </Empty>
     {/if}
   </main>
@@ -76,9 +87,9 @@
     <AddButton
       source="camera"
       albumId={id}
-      label={photos.length ? "Encore une photo" : "Prendre une photo"}
+      label="Prendre des photos"
       look="wide"
-      onadded={showLast}
+      onadded={(ids) => (series = ids)}
     />
     <button
       class="floating"
@@ -90,6 +101,14 @@
     </button>
   </BottomBar>
 
+  {#if saved.length}
+    <SavedSheet
+      photos={saved}
+      albumId={id}
+      onadded={(ids) => series.push(...ids)}
+      onclose={confirm}
+    />
+  {/if}
   {#if sheet === "edit"}
     <AlbumForm {album} onclose={close} ondelete={() => (sheet = "delete")} />
   {:else if sheet === "export"}

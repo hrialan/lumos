@@ -186,7 +186,9 @@ test.describe("confirmation of a quick photo", () => {
     );
   });
 
-  test("keeps the note, with OK and when dismissed", async ({ page }) => {
+  test("keeps the note, when confirmed and when dismissed", async ({
+    page,
+  }) => {
     await sheet(page).getByRole("textbox", { name: "Note" }).fill("Place 214");
     await confirmPhoto(page);
     await expect(thumbnails(page)).toContainText("Place 214");
@@ -195,6 +197,33 @@ test.describe("confirmation of a quick photo", () => {
     await page.getByRole("button", { name: "Fermer" }).click();
     await expect(thumbnails(page).last()).toHaveAccessibleName(/Casier 38/);
   });
+});
+
+test("a series of quick photos shares one duration", async ({ page }) => {
+  await page.goto("./");
+  await takePhoto(page);
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("textbox", { name: "Note" }).fill("Place 214");
+  await sheet.getByRole("radio", { name: "7 jours" }).check();
+  await takePhoto(page);
+  await expect(sheet).toHaveAccessibleName("2 photos enregistrées");
+  await expect(sheet.getByRole("radio", { name: "7 jours" })).toBeChecked();
+  await expect(sheet.getByRole("textbox")).toHaveCount(0);
+  await confirmPhoto(page);
+  for (const index of [0, 1]) {
+    await expect(thumbnails(page).nth(index)).toHaveAccessibleName(/7\sjours/);
+  }
+  await expect(thumbnails(page).first()).toHaveAccessibleName(/Place 214/);
+
+  await takePhoto(page);
+  await expect(sheet).toHaveAccessibleName("Photo enregistrée");
+  await takePhoto(page);
+  await expect(sheet).toHaveAccessibleName("2 photos enregistrées");
+  await sheet.getByRole("radio", { name: "1 heure" }).check();
+  await confirmPhoto(page);
+  await expect(
+    page.getByRole("link", { name: /S’efface dans 1\sheure/ }),
+  ).toHaveCount(2);
 });
 
 test("an import is counted, without a confirmation", async ({ page }) => {

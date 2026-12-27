@@ -1,6 +1,7 @@
 import { utimesSync, writeFileSync } from "node:fs";
 import { expect } from "@playwright/test";
 import {
+  confirmPhoto,
   countStored,
   createAlbum,
   importPhotos,
@@ -19,14 +20,21 @@ const DAY = 86_400_000;
 test("an inventory chains photos in capture order", async ({ page }) => {
   await createAlbum(page, "Rue Oberkampf");
   await takePhoto(page);
-  for (const count of [1, 2]) {
-    await expect(page.getByText(`${count} photo`)).toBeVisible();
-    await expect(page.getByLabel("Encore une photo")).toHaveAttribute(
-      "capture",
-      "environment",
-    );
-    await takePhoto(page, count === 1 ? jpeg : png);
-  }
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toHaveAccessibleName("Photo enregistrée");
+  await expect(page.getByLabel("Encore une photo")).toHaveAttribute(
+    "capture",
+    "environment",
+  );
+  await takePhoto(page, jpeg);
+  await expect(sheet).toHaveAccessibleName("2 photos enregistrées");
+  // Stored before the confirmation: iOS can discard the page meanwhile.
+  expect(await countStored(page)).toMatchObject({ photos: 2, originals: 2 });
+  await takePhoto(page, []); // a cancelled camera keeps the series
+  await expect(sheet).toHaveAccessibleName("2 photos enregistrées");
+  await takePhoto(page);
+  await expect(sheet).toHaveAccessibleName("3 photos enregistrées");
+  await confirmPhoto(page);
   await expect(page.getByText("3 photos")).toBeVisible();
   await expect(thumbnails(page)).toHaveCount(3);
   await thumbnails(page).nth(1).click();
@@ -35,13 +43,32 @@ test("an inventory chains photos in capture order", async ({ page }) => {
   await expect(page.getByText("Aucune photo rapide")).toBeVisible();
 });
 
+test("an empty album and a series both offer to import many photos", async ({
+  page,
+}) => {
+  await createAlbum(page, "Studio");
+  const choose = async (count: number) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByLabel("Importer plusieurs photos").click();
+    expect((await chooser).isMultiple()).toBe(true);
+    await (await chooser).setFiles(Array(count).fill(png));
+  };
+  await choose(3);
+  await expect(thumbnails(page)).toHaveCount(3);
+  await takePhoto(page);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await choose(2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(thumbnails(page)).toHaveCount(6);
+});
+
 test("an older image comes first in an album", async ({ page }, testInfo) => {
   const old = testInfo.outputPath("old.jpg");
   writeFileSync(old, jpeg.buffer);
   const yesterday = new Date(Date.now() - DAY);
   utimesSync(old, yesterday, yesterday);
   await createAlbum(page, "Clio");
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
   await importPhotos(page, old);
   await expect(thumbnails(page)).toHaveCount(2);
@@ -63,7 +90,7 @@ test("an album is created, renamed, extended and deleted", async ({ page }) => {
   await page.getByRole("button", { name: "Fermer" }).click();
 
   await createAlbum(page, "Studio");
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
   await page.clock.fastForward(60 * DAY);
   await page.reload();
@@ -158,7 +185,7 @@ test("a reminder appears 3 days before a filled album expires", async ({
   await page.clock.install();
   await createAlbum(page, "Vide", "1 semaine");
   await createAlbum(page, "Studio", "1 semaine");
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
   const reminder = page.getByRole("region", { name: "Album bientôt effacé" });
 
@@ -193,7 +220,7 @@ test("a search entry appears when only albums hold photos", async ({
     await expect(entry).toHaveCount(0);
   }
   await page.getByRole("link", { name: "Travail" }).click();
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
   for (const screen of ["./#/", "./#/albums"]) {
     await page.goto(screen);
@@ -249,7 +276,7 @@ test("the album that goes first comes first, with its reminder", async ({
   await page.clock.install();
   await createAlbum(page, "Bail", "3 mois");
   await createAlbum(page, "Vacances", "1 semaine");
-  await takePhoto(page);
+  await takeQuickPhoto(page);
   await expect(thumbnails(page)).toHaveCount(1);
   await createAlbum(page, "Travaux", "1 an");
   await page.clock.fastForward(5 * DAY);
