@@ -90,6 +90,7 @@ src/
     db.ts              the only access to IndexedDB
     library.svelte.ts  reactive state: screens call it, it calls db.ts
     images.ts          thumbnail and capture date
+    thumbs.ts          object URLs of the thumbnails
     export.ts          file names, ZIP, share or download
     router.svelte.ts   hash routes
     platform.ts        device name, installed or not, introduction steps
@@ -97,3 +98,7 @@ scripts/       app icons and screenshots
 public/sw.js   offline copy and version number
 tests/         unit/, browser/ and their fixtures/
 ```
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE).
